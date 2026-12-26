@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>Portable X 光模擬</title>
+<meta name="claude:search" content="A 3D mobile (portable) X-ray simulator in Traditional Chinese for radiography interns. The learner drives a mobile X-ray unit into a tight bedside space, types what to say to the patient, nurse and visitors, places the detector, pulls and angles the tube, clears the area, exposes, judges the DR image computed from the actual geometry, repeats if needed, and leaves. Mint room, dark green console. Also: bedside radiography trainer, 床邊 X 光練習.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0e3330;--pan:#143f3b;--hi:#1d5650;--ink:#f2f8f4;--dim:#a9cbc2;--ac:#ff7a5c;--ok:#8fe0b0;--warn:#ffd08a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow:hidden}
+button,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:8px;background:var(--hi);padding:6px 12px;cursor:pointer}
+button:hover{background:#27695f}
+button[aria-pressed=true]{background:var(--ink);color:#0e3330;font-weight:700}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+#app{display:grid;height:100%;grid-template-columns:minmax(0,1fr) 380px}
+#room{position:relative;overflow:hidden;background:#cfe0d8}
+#room canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#views,#show{position:absolute;display:flex;flex-wrap:wrap;gap:6px;left:12px}
+#views{top:12px}#show{bottom:12px}
+#views button,#show button{background:#143f3bdd;min-height:40px;font-size:14px;padding:4px 11px}
+#views button[aria-pressed=true],#show button[aria-pressed=true]{background:var(--ink)}
+#read{position:absolute;right:12px;top:12px;background:#143f3be8;border-radius:8px;padding:8px 14px;margin:0;display:grid;grid-template-columns:auto auto;gap:0 14px;font-size:14px}
+#read dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#say{position:absolute;left:50%;bottom:68px;transform:translateX(-50%);background:#fff;color:#14302d;border-radius:14px;padding:8px 16px;max-width:86%;box-shadow:0 3px 0 #0003}
+#say:empty{display:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#14302d;text-align:center;padding:20px}
+aside{display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+header{padding:14px 16px 10px;background:var(--pan)}
+h1{font-size:18px;line-height:1.2;margin:0 0 8px}
+#sheet{background:#fff;color:#14302d;border-radius:6px;padding:10px 12px}
+#sheet b{display:block;font-size:20px;line-height:1.25}#sheet p{margin:2px 0 0;font-size:14px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--pan);padding:0 10px 10px;gap:6px}
+nav button{padding:4px;font-size:15px}
+#body{flex:1;overflow:auto;padding:14px 16px}
+#body section[hidden]{display:none}
+h2{font-size:15px;margin:16px 0 6px;color:var(--dim);font-weight:500}h2:first-child{margin-top:0}
+.bt{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:0 8px;align-items:center;margin-bottom:10px}
+.sl label{grid-column:1/-1;display:flex;justify-content:space-between;font-size:15px}.sl output{font-weight:700;font-variant-numeric:tabular-nums}
+.sl button{padding:0;font-size:20px}
+input[type=range]{width:100%;height:44px;accent-color:var(--ac);margin:0}
+.note{font-size:14px;color:var(--dim);margin:6px 0}
+footer{padding:10px 16px 14px;background:var(--pan)}
+#fire{width:100%;min-height:52px;background:var(--ac);color:#2b0d05;font-weight:900;font-size:18px}
+#fire:hover{background:#ff947b}
+dialog{border:0;padding:0;background:#0a1f1d;color:var(--ink);width:min(1080px,calc(100% - 24px));max-width:none;max-height:calc(100% - 24px);border-radius:12px}
+dialog::backdrop{background:#041412cc}
+#res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#film{background:#000;display:grid;place-items:center;padding:14px;min-height:280px}
+#film canvas{max-width:100%;max-height:min(76vh,720px)}
+.note a{color:inherit}#must{margin:0 0 12px;padding:10px 14px;border-radius:8px;background:var(--ac);color:#2b0d05}#must[hidden]{display:none}#must ul{margin:6px 0 0;padding:0 0 0 18px}#must li{margin:4px 0;font-weight:700}#must small{display:block;font-weight:400;font-size:14px;line-height:1.5}#rep h3{font-size:17px;margin:16px 0 0;color:var(--ink)}#rep ul.ded{margin:6px 0}#rep ul.ded li{display:flex;justify-content:space-between;gap:12px;padding:7px 0}#rep ul.ded li>b{white-space:nowrap}#rep:focus{outline:0}#rep{max-height:calc(100vh - 24px);padding:18px 20px;overflow:auto}
+#rep h2{font-size:26px;line-height:1.15;color:var(--ink);font-weight:900;margin:0 0 4px}
+#rep ul{list-style:none;margin:12px 0;padding:0}#rep li{padding:8px 0;border-top:1px solid #ffffff22;display:grid;grid-template-columns:56px 1fr;gap:10px}
+#rep li>b{font-size:14px;line-height:1.7}.g{color:var(--ok)}.b{color:var(--ac)}.w{color:var(--warn)}
+#rep li p{margin:0}#rep li small{font-size:14px;color:var(--dim);display:block}
+.pri{background:var(--ac)!important;color:#2b0d05;font-weight:700}
+@media(max-width:860px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,42fr) minmax(0,58fr)}header{padding:8px 12px}h1{display:none}#sheet{padding:6px 10px}#sheet b{font-size:17px}#sheet p{margin:0;font-size:13px}nav{padding:0 12px 8px}#body{padding:10px 12px}footer{padding:8px 12px}#read{font-size:13px;padding:5px 9px;top:auto;bottom:60px;right:8px}#views,#show{left:8px}#views{top:8px}#show{bottom:8px}#views button,#show button{font-size:13px;padding:2px 9px}#say{bottom:auto;top:58px;font-size:14px;width:max-content}#res{grid-template-columns:minmax(0,1fr)}dialog{overflow:auto}#film canvas{max-height:52vh}#rep{max-height:none}nav button{font-size:14px}}
+
+nav{grid-template-columns:repeat(4,minmax(0,1fr))}nav button{white-space:nowrap;padding:4px 2px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:5px;background:none;color:var(--dim)}nav i{font-style:normal;font-size:13px;font-weight:700;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:var(--hi);color:var(--ink);flex:none}nav .past{color:var(--ink)}nav .past i{background:var(--dim);color:#0e3330}nav [aria-current]{background:var(--ink);color:#0e3330;font-weight:700}nav [aria-current] i{background:var(--ac);color:#2b0d05}
+#where{margin:0 0 14px;font-size:17px;font-weight:700}[hidden]{display:none!important}
+#read{grid-template-columns:auto auto}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:300px;margin:0 auto}
+.pad button{min-height:58px;font-size:15px;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad button.on{background:var(--ac);color:#2b0d05}
+#fire:disabled{background:#5b4a45;color:#d9cbc6;cursor:default}
+footer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}#tell{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:8px}#cmd{font:inherit;min-height:48px;border:0;border-radius:8px;padding:8px 14px;background:#fff;color:#14302d}#cmd::placeholder{color:#5b7771}
+#log{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}#t-bed #log,#t-exp #log,#t-bye #log{max-height:132px}#log p{margin:0}#log .me,#log .he{padding:7px 13px;border-radius:14px;max-width:88%;overflow-wrap:anywhere}#log .me{align-self:flex-end;background:var(--hi)}#log .he{align-self:flex-start;background:#fff;color:#14302d}
+#prep{min-width:112px}#prep.on{background:var(--ok);color:#0e3330;font-weight:700}
+#bre{height:12px;background:#0a2523;border-radius:6px;overflow:hidden}#bre i{display:block;height:100%;width:0;background:var(--ok)}
+#sheet dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:4px 0 0;font-size:14px}#sheet dd{margin:0}
+#ask{width:min(520px,calc(100% - 24px));padding:20px 22px;background:var(--pan);border-top:8px solid var(--ac)}#ask h2{font-size:24px;font-weight:900;color:var(--ink);margin:0 0 8px;line-height:1.2}#ask p{margin:0 0 10px}#ask ul{margin:0 0 14px;padding-left:22px}
+#film canvas{touch-action:none;cursor:ew-resize}#film p{margin:8px 0 0;font-size:14px;color:var(--dim)}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:7px 0;border-top:1px solid #ffffff22}.q span small{display:block;color:var(--dim);font-size:13px}
+.q button{min-width:64px}.q.lr{grid-template-columns:repeat(3,minmax(0,1fr))}.q.lr span{grid-column:1/-1}#fix{justify-content:center;margin-top:8px}
+@media(max-width:860px){nav{display:flex;gap:2px}nav button{flex:1;font-size:14px;padding:2px}nav button:not([aria-current]) span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}nav [aria-current]{flex:2.4}#where{font-size:15px;margin-bottom:8px}#sheet dl{display:none}.pad button{min-height:48px}}
+</style></head><body>
+<div id="app">
+ <main id="room"><div id="load">正在準備病房…</div>
+  <div id="views" role="group" aria-label="視角"></div>
+  <dl id="read"><dt>SID</dt><dd id="rs"></dd><dt>CR 對 IR</dt><dd id="ra"></dd><dt>左右向</dt><dd id="rl"></dd><dt>照野</dt><dd id="rf"></dd></dl>
+  <div id="say" role="status"></div>
+  <div id="show" role="group" aria-label="顯示輔助"></div>
+ </main>
+ <aside>
+  <header><h1>Portable X 光模擬</h1><div id="sheet"></div></header>
+  <nav id="tabs" aria-label="流程步驟"></nav>
+  <div id="body"></div>
+  <footer><form id="tell"><input id="cmd" type="text" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="對病人、護理師或訪客說…" aria-label="要說的話"><button>說</button></form><button id="prep">Prep</button><button id="fire">曝光</button></footer>
+ </aside>
+</div>
+<dialog id="dlg" aria-label="DR 影像"><div id="res"><div id="film"></div><div id="rep" tabindex="-1"></div></div></dialog>
+<dialog id="ask" aria-labelledby="askh"></dialog>
+<script src="three.min.js"></script><script src="body.js"></script><script src="phantom.js"></script><script src="skin.js"></script><script src="app.js"></script>
+</body></html>
