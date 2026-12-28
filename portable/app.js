@@ -8,22 +8,24 @@ const MAS = [.5, .63, .8, 1, 1.25, 1.6, 2, 2.5, 3.2, 4, 5, 6.3, 8, 10, 12.5, 16,
 
 /* 三個情境。條件與標準為教學用假設，需科內核對 */
 const CASES = [
-  { id: 'icu', name: 'Portable Chest AP (supine)', part: 'Chest', short: 'ICU 插管', bed: 'ICU 07 床', who: '測試病人丁，男，66 歲', st: '鎮靜、使用呼吸器，無法配合', coop: 0, vent: 1, lead: 1,
+  { id: 'icu', name: 'Portable Chest AP (supine)', part: 'Chest', short: 'ICU 插管', bed: 'ICU 07 床', who: '劉建宏', sex: '男', dob: [1960, 5, 12], st: '鎮靜、使用呼吸器，無法配合', coop: 0, vent: 1, lead: 1,
     hob: 30, clue: '心尖和主動脈弓在病人左側，NG tube 也往左側的胃走。', ref: { kvp: 85, mas: 2, sid: 110 }, need: ['apexL', 'apexR', 'cpL', 'cpR'], needZh: '兩側 lung apex 到 costophrenic angle', fmax: [38, 42], fTxt: '左右到肺野外側、上下到 lung apex 和 costophrenic angle 就夠了。', ceph: [-10, 0], cephZh: '垂直 sternum（約 caudad 5°）', sid: [100, 130], cy: 123, crZh: 'T7',
     inLines: { ett: 1, cvc: 1, ng: 1 }, fam: 0, obs: ['iv', 'table', 'trash'], hose: [[-62, 10], [-40, 34], [-22, 40]], hoseZh: '胸腔引流管' },
-  { id: 'ward', name: 'Portable Chest AP (semi-erect)', part: 'Chest', short: '病房清醒', bed: '8B 12 床', who: '測試病人戊，女，34 歲', st: '清醒，可配合坐起與閉氣', coop: 1, vent: 0, lead: 0, f: 1, item: 1,
+  { id: 'ward', name: 'Portable Chest AP (semi-erect)', part: 'Chest', short: '病房清醒', bed: '8B 12 床', who: '郭怡君', sex: '女', dob: [1992, 4, 17], st: '清醒，可配合坐起與閉氣', coop: 1, vent: 0, lead: 0, f: 1, item: 1,
     hob: 15, wantHob: [40, 80], clue: '心尖、主動脈弓和胃泡都在病人左側。', ref: { kvp: 85, mas: 2, sid: 110 }, need: ['apexL', 'apexR', 'cpL', 'cpR'], needZh: '兩側 lung apex 到 costophrenic angle', fmax: [38, 42], fTxt: '左右到肺野外側、上下到 lung apex 和 costophrenic angle 就夠了。', ceph: [-10, 0], cephZh: '垂直 sternum（約 caudad 5°）', sid: [100, 183], cy: 123, crZh: 'T7',
     inLines: { patch: 1 }, fam: 1, obs: ['iv', 'chair', 'table'], hose: null },
-  { id: 'kub', name: 'Portable KUB (AP supine)', part: 'Abdomen', short: '躁動 KUB', bed: '9A 03 床', who: '測試病人己，男，79 歲', st: '譫妄、躁動，聽不懂指令', coop: 0, vent: 0, lead: 0, rest: 1,
+  { id: 'kub', name: 'Portable KUB (AP supine)', part: 'Abdomen', short: '躁動 KUB', bed: '9A 03 床', who: '曾文彬', sex: '男', dob: [1947, 8, 6], st: '譫妄、躁動，聽不懂指令', coop: 0, vent: 0, lead: 0, rest: 1,
     hob: 0, clue: 'NG tube 往病人左側的胃走，肝臟在右側，右腎通常比左腎低。', ref: { kvp: 78, mas: 20, sid: 110 }, grid: 1, need: ['kidL', 'kidR', 'symph'], needZh: '兩側 kidney 到 symphysis pubis', fmax: [36, 43], fTxt: '左右到身體兩側、上下包含 kidney 和 symphysis pubis 就夠了。', ceph: [-3, 3], cephZh: '垂直 IR（0°）', sid: [100, 120], cy: 101, crZh: 'iliac crest',
     inLines: { ng: 1 }, fam: 1, obs: ['iv', 'chair', 'trash'], hose: [[-30, 10], [-10, 30], [10, 34]], hoseZh: '尿管' }
 ];
+const dobTxt = c => `民國 ${c.dob[0] - 1911} 年 ${c.dob[1]} 月 ${c.dob[2]} 日`, female = c => c.sex === '女';
+const ageOf = c => { const n = new Date(), [y, m, d] = c.dob; return n.getFullYear() - y - (n.getMonth() + 1 < m || n.getMonth() + 1 === m && n.getDate() < d ? 1 : 0); };
 const OBS = { iv: { n: '點滴架', r: 20, p: [-150, 38], to: [-172, 24] }, table: { n: '床旁餐桌', w: 72, d: 42, p: [-66, 62], to: [150, -150] }, chair: { n: '椅子', w: 46, d: 46, p: [-120, 92], to: [90, -160] }, trash: { n: '垃圾桶', r: 16, p: [-8, 96], to: [-60, -168] } };
 const fresh = n => { const r = (a, b) => Math.round(a + Math.random() * (b - a)), c = CASES[n], s = () => r(0, 1) ? 1 : -1;
   return { n, shots: 0, t0: Date.now(), got: 0, bad: {}, obs: c.obs.map(k => ({ k, m: 0 })), mx: 196, mz: 112, mr: 180, brake: 0, slow: 0,
     ded: {}, kit: { ir: 0, cover: 0, apron: 0, grid: 0 }, wash: 0, id: 0, tell: 0, preg: 0, nurse: 0, napr: 0, tidy: 0, lead: c.lead, item: c.item || 0, hob: c.hob, roll: s() * r(5, 9), off: s() * 3, calm: 0,
     ir: 0, ix: 0, iy: 0, ia: 0, land: 0, grid: 0, latch: 1, th: 180, r: 55, y: 135, al: 0, be: 0, col: 0, w: 20, h: 20, light: 0, kvp: 70, mi: 9, fam: c.fam, apron: 0, dist: .5, look: 0, warn: 0,
-    done: {}, said: {}, lean: 0, idN: 0, idB: 0, end: 0 }; };
+    done: {}, said: {}, lean: 0, idN: 0, idB: 0, nod: 0, band: 0, end: 0 }; };
 let S = fresh(0), tab = 'req', view = 'drive', vis = { ray: 1, mark: 0 }, clock = 0, br = { m: 'free', t: 0 }, ready = 0;
 const C = () => CASES[S.n], bad = k => { S.bad[k] = (S.bad[k] || 0) + 1; };
 
@@ -73,26 +75,51 @@ const pipe = (pts, r, m, par, seg = 40, closed = false) => mesh(new T.TubeGeomet
 // 病人：外形是真實人體表面（SKIN），與 X 光影像用同一套身體座標；下半身留在床面，上半身跟著床頭抬高
 const pt = grp(), legG = grp(); pt.matrixAutoUpdate = legG.matrixAutoUpdate = false; const mCloth = M('#7fb3cf', { side: T.DoubleSide, roughness: .9 }), REST = -11.2;
 const rod = (a, b, r0, r1, m, par) => { const A = new T.Vector3(...a), d = new T.Vector3(...b).sub(A), l = d.length(), o = mesh(new T.CylinderGeometry(r1, r0, l, 18), m, 0, 0, 0, par); o.position.copy(A).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); return o; }, ball = (p, r, m, par) => mesh(new T.SphereGeometry(r, 18, 14), m, ...p, par);
+/* 女性外形：同一套關節，只改體表輪廓，手和腳的位置不變 */
+function femme(e) {
+  const o = new Float32Array(e.p0.length), it = (v, a, b) => { let i = 1; while (i < a.length - 1 && v > a[i]) i++; const t = Math.max(0, Math.min(1, (v - a[i - 1]) / (a[i] - a[i - 1]))); return b[i - 1] + (b[i] - b[i - 1]) * t * t * (3 - 2 * t); };
+  const AX = [[[15.9, 135.4, -1.2], [21.3, 109.2, -2]], [[21.3, 109.2, -2], [25.3, 88.2, 2.7]], 0, [[8.7, 89.8, -.85], [9.2, 45.9, -.4]], [[9.2, 45.9, -.4], [9.1, 8.7, -1.2]], 0], K = [.84, .84, 1, .97, .9, 1], SH = [1.7, .7, 0, 0, 0, 0];
+  for (let i = 0; i < o.length / 3; i++) {
+    const p = [e.p0[i * 3], e.p0[i * 3 + 1], e.p0[i * 3 + 2]], sd = p[0] < 0 ? -1 : 1, a = [Math.abs(p[0]), p[1], p[2]]; let d = [0, 0, 0];
+    for (let j = 0; j < 3; j++) {
+      const sg = e.w[i * 6 + j], w = e.w[i * 6 + 3 + j] / 255; if (w < .004) continue; let q = [...a];
+      if (sg === 0) {
+        const ss = Math.max(0, Math.min(1, (149 - a[1]) / 8)); q[0] *= 1 + (it(a[1], [84, 95, 109, 124, 138], [1.03, 1.06, .85, .9, .9]) - 1) * ss; q[2] = -1 + (a[2] + 1) * (1 + (it(a[1], [84, 95, 110, 124, 138], [1.02, 1.03, .88, .93, .92]) - 1) * ss);
+        if (a[2] > 0) q[2] += 2.7 * Math.exp(-(((a[0] - 7) / 5) ** 2) - ((a[1] - 124.5) / (a[1] > 124.5 ? 7 : 5.2)) ** 2) * Math.min(1, a[2] / 5); }
+      if (sg <= 1) { const nk = Math.exp(-(((a[1] - 145) / 5) ** 2)) * (e.n === 'skin' ? 1 : 0) * (a[0] < 9 ? 1 : 0); q[0] *= 1 - .12 * nk; q[2] = -1.5 + (q[2] + 1.5) * (1 - .1 * nk); }
+      if (sg === 1 && !/hair/.test(e.n)) { const jw = Math.exp(-(((a[1] - 147.5) / 4) ** 2)) * Math.max(0, Math.min(1, (a[2] + 1) / 4)); q[0] *= 1 - .1 * jw; if (e.n === 'brow') { q[1] = 158.2 + (a[1] - 158) * .55; } if (e.n === 'lip') q[1] = 149.3 + (a[1] - 149.3) * 1.12; }
+      if (sg > 1) { const k = (sg - 2) % 6, A = AX[k]; if (A) { const u = V.norm(V.sub(A[1], A[0])), c = V.add(A[0], V.mul(u, V.dot(V.sub(a, A[0]), u))); q = V.add(c, V.mul(V.sub(a, c), e.n === 'cloth' && k === 3 ? 1.02 : K[k])); } q[0] -= SH[k]; }
+      d = V.add(d, V.mul(V.sub(q, a), w)); }
+    o[i * 3] = p[0] + d[0] * sd; o[i * 3 + 1] = p[1] + d[1]; o[i * 3 + 2] = p[2] + d[2]; }
+  return o;
+}
 const SK = (() => {
   const K = window.SKIN, b = atob(K.b), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
   const P0 = new Int16Array(u.buffer, 0, K.nv * 3), F = new Uint16Array(u.buffer.slice(K.nv * 6, K.nv * 6 + K.ni * 6)), W = new Uint8Array(u.buffer, K.nv * 6 + K.ni * 6), o = { breath: 0, chin: 0, arms: 'side', legs: 'flat' };
-  const sk = M('#d9a486', { roughness: .62 }), mt = { skin: sk, ear: sk, cloth: mCloth, hair: M('#2f2622', { roughness: .95 }), brow: mHair, lip: M('#b9705f') }, X = [p => p, p => P.headTo(p, o)], out = [];
+  const sk = M('#d9a486', { roughness: .62 }), mLock = M('#2f2622', { roughness: .95, side: T.DoubleSide }), mt = { skin: sk, ear: sk, cloth: mCloth, hair: mLock, hairf: mLock, brow: mHair, lip: M('#b9705f') }, X = [p => p, p => P.headTo(p, o)], out = [];
   for (const sd of [1, -1]) { const L = P.limbs(o, sd); for (const f of [L.hum, L.fore, L.hnd, L.sfem, L.stib, L.foot]) X.push(p => { const q = f([p[0] * sd, p[1], p[2]]); return [q[0] * sd, q[1], q[2]]; }); }
-  for (const [n, [v0, nv, f0, nf]] of Object.entries(K.g)) {
-    const p0 = new Float32Array(nv * 3), mo = new Float32Array(nv * 3);
-    for (let i = 0; i < nv; i++) {
-      const p = [0, 1, 2].map(c => P0[(v0 + i) * 3 + c] / 180), q = [0, 0, 0]; for (let j = 0; j < 3; j++) { const w = W[(v0 + i) * 6 + 3 + j] / 255; if (w > .004) { const r = X[W[(v0 + i) * 6 + j]](p); for (let c = 0; c < 3; c++) q[c] += r[c] * w; } }
+  const lay = (raw, v0) => {   // 站姿外形擺成躺姿；一起算出吸氣時胸腹的起伏
+    const p0 = new Float32Array(raw.length), mo = new Float32Array(raw.length);
+    for (let i = 0; i < raw.length / 3; i++) {
+      const p = [raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2]], q = [0, 0, 0]; for (let j = 0; j < 3; j++) { const w = W[(v0 + i) * 6 + 3 + j] / 255; if (w > .004) { const r = X[W[(v0 + i) * 6 + j]](p); for (let c = 0; c < 3; c++) q[c] += r[c] * w; } }
       q[2] = Math.max(q[2], REST); p0.set(q, i * 3);                                                                              // 躺著時背部貼平床面
-      const torsoOnly = W[(v0 + i) * 6] === 0 ? W[(v0 + i) * 6 + 3] / 255 : 0; mo[i * 3 + 2] = 1.5 * torsoOnly * clamp((q[2] + 4) / 13, 0, 1) * Math.exp(-(((q[1] - 116) / 17) ** 2));   // 吸氣時胸腹起伏
+      const torsoOnly = W[(v0 + i) * 6] === 0 ? W[(v0 + i) * 6 + 3] / 255 : 0; mo[i * 3 + 2] = 1.5 * torsoOnly * clamp((q[2] + 4) / 13, 0, 1) * Math.exp(-(((q[1] - 116) / 17) ** 2));
     }
-    const g = new T.BufferGeometry(), at = new T.BufferAttribute(p0.slice(), 3); g.setAttribute('position', at); g.setIndex(new T.BufferAttribute(F.slice(f0 * 3, (f0 + nf) * 3), 1)); g.morphAttributes.position = [new T.BufferAttribute(mo, 3)]; g.morphTargetsRelative = true; g.computeVertexNormals();
-    const m = mesh(g, mt[n], 0, 0, 0, pt); m.frustumCulled = false; m.morphTargetInfluences = [0]; out.push({ n, m, p0 });
+    return { p0, mo };
+  };
+  for (const [n, [v0, nv, f0, nf]] of Object.entries(K.g)) {
+    const raw = new Float32Array(nv * 3); for (let i = 0; i < nv * 3; i++) raw[i] = P0[v0 * 3 + i] / 180;
+    const male = lay(raw, v0), female = lay(femme({ n, p0: raw, w: W.subarray(v0 * 6, (v0 + nv) * 6) }), v0), p0 = male.p0, mo = new T.BufferAttribute(male.mo, 3);
+    const g = new T.BufferGeometry(), at = new T.BufferAttribute(p0.slice(), 3); g.setAttribute('position', at); g.setIndex(new T.BufferAttribute(F.slice(f0 * 3, (f0 + nf) * 3), 1)); g.morphAttributes.position = [mo]; g.morphTargetsRelative = true; g.computeVertexNormals();
+    const m = mesh(g, mt[n], 0, 0, 0, pt); m.frustumCulled = false; m.morphTargetInfluences = [0]; if (n === 'hairf') m.visible = false; out.push({ n, m, p0, pm: male.p0, pf: female.p0 });
   }
   return out;
 })();
 const surf = (x, y) => { let z = REST; for (const e of SK) if (e.n === 'cloth' || e.n === 'skin') for (let i = 0; i < e.p0.length; i += 3) if (Math.abs(e.p0[i] - x) < 1.6 && Math.abs(e.p0[i + 1] - y) < 1.6) z = Math.max(z, e.p0[i + 2]); return z; };
 /* 髖部以下轉回平躺的座標，轉折處漸變 */
-let bendK = '';
+let bendK = '', sexNow = 0;
+/* 病人外觀跟著情境的性別；骨骼與影像不分性別 */
+function setSex(f) { if (f === sexNow) return; sexNow = f; for (const e of SK) { e.p0 = f ? e.pf : e.pm; if (e.n === 'hair') e.m.visible = !f; if (e.n === 'hairf') e.m.visible = !!f; if (e.n === 'lip') e.m.material.color.set(f ? '#c4575a' : '#b9705f'); } bendK = ''; }
 function bendSkin(p, q) {
   const k = [p.o, p.x, p.z, q.o].flat().map(v => v.toFixed(3)).join(); if (k === bendK) return; bendK = k; const O = V.sub(q.o, p.o), m = [q.x, q.y, q.z].map(a => dirBody(p, a)), t = dirBody(p, O);
   for (const e of SK) { const a = e.m.geometry.attributes.position, b = a.array, c = e.p0; for (let i = 0; i < c.length; i += 3) { const x = c[i], y = c[i + 1], z = c[i + 2], w = 1 - clamp((y - HY + 9) / 20, 0, 1), f = w * w * (3 - 2 * w); if (!f) { b[i] = x; b[i + 1] = y; b[i + 2] = z; continue; } for (let d = 0; d < 3; d++) b[i + d] = c[i + d] * (1 - f) + f * (t[d] + m[0][d] * x + m[1][d] * y + m[2][d] * z); } a.needsUpdate = true; e.m.geometry.computeVertexNormals(); }
@@ -194,7 +221,7 @@ function cables(s) {
   const c = C(), k = [S.n, s.hob.toFixed(1), S.lead, S.tidy, S.obs.map(o => o.m)].join(); if (k === tk) return; tk = k; tubes.children.forEach(m => m.geometry.dispose()); sc.remove(tubes); tubes = grp(); const p = poseOf(s), B = (x, y, z) => toRoom(p, [x, y, z]);
   const tb = (pts, r, m) => mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(a => new T.Vector3(...a))), 40, r, 8), m, 0, 0, 0, tubes);
   if (c.vent) { const m = B(0, 149.3, 11.4); tb([m, B(1, 151, 20), B(18, 148, 18), [-165, 108, -100], [-160, 96, -112]], 1.6, hoseM); tb([m, B(-1, 152, 21), B(20, 152, 15), [-172, 104, -104], [-166, 88, -112]], 1.6, hoseM); ball(m, 2.4, ettM, tubes); }
-  const iv = obG.iv.position; tb([[iv.x + 9, 166, iv.z], [iv.x + 12, 120, iv.z - 8], [-120, 84, 2], B(-23, 100, surf(-23, 100) + .2)], .45, hoseM);
+  const iv = obG.iv.position; tb([[iv.x + 9, 166, iv.z], [iv.x + 12, 120, iv.z - 8], B(-37, 112, 6), B(-23, 100, surf(-23, 100) + .2)], .45, hoseM);
   if (S.lead) for (const [x, y] of [[9, 134], [-9, 134], [10, 113]]) { const z = surf(x, y); ball(B(x, y, z + .5), 1.5, mWhite, tubes); tb([B(x, y, z + 1.4), B(x * .5, y - 6, surf(x * .5, y - 6) + 2.2), B(-4, 112, surf(-4, 112) + 2.2), B(-10, 98, surf(-10, 98) + 2)], .5, leadM); }
   bottle.visible = !!c.hose; if (c.hose) { const e = c.hose[c.hose.length - 1]; bottle.position.set(...(S.tidy ? [e[0], 30, 14] : [e[0], 0, e[1]])); tb(S.tidy ? [[c.hose[0][0], TH + 4, -8], [c.hose[0][0] + 8, 52, 11], [e[0], 54, 14]] : [[c.hose[0][0], TH + 6, -8], [c.hose[0][0], 40, 11], ...c.hose.map(q => [q[0], 1.4, q[1]]), [e[0], 22, e[1]]], .9, drM); }
 }
@@ -234,7 +261,7 @@ function frame(now = performance.now()) {
   const on = S.light; lamp.intensity = on ? 4.5 : 0; lamp.position.set(...tb.o); lamp.target.position.set(...V.add(tb.o, V.mul(tb.d, 100))); lamp.shadow.camera.up.set(...tb.up); field(A.w, A.h, h ? h.k : 110);
   irG.visible = !!S.ir; irG.matrix.copy(bas(ir.u, ir.v, ir.n)).setPosition(...ir.c); irG.matrixWorldNeedsUpdate = true; irB.scale.set(ir.w, ir.h, 1); irO.scale.set(ir.w, ir.h, 1); irO.visible = !!vis.ray;
   ray.visible = dot.visible = !!vis.ray && !!h && !S.latch && view !== 'beam'; if (h) { ray.geometry.setFromPoints([new T.Vector3(...tb.o), new T.Vector3(...h.p)]); dot.position.set(...h.p); }
-  headSec.rotation.z = -A.hob * D; const p = poseOf(s), q = poseOf(s, 1); pt.matrix.copy(bas(p.x, p.y, p.z)).setPosition(...p.o); legG.matrix.copy(bas(q.x, q.y, q.z)).setPosition(...q.o); pt.matrixWorldNeedsUpdate = legG.matrixWorldNeedsUpdate = true; bendSkin(p, q); for (const e of SK) e.m.morphTargetInfluences[0] = b; mkG.visible = !!vis.mark; eyeG.visible = !C().vent; neckG.visible = !!S.item;
+  headSec.rotation.z = -A.hob * D; const p = poseOf(s), q = poseOf(s, 1); pt.matrix.copy(bas(p.x, p.y, p.z)).setPosition(...p.o); legG.matrix.copy(bas(q.x, q.y, q.z)).setPosition(...q.o); pt.matrixWorldNeedsUpdate = legG.matrixWorldNeedsUpdate = true; setSex(female(C()) ? 1 : 0); bendSkin(p, q); for (const e of SK) e.m.morphTargetInfluences[0] = b; mkG.visible = !!vis.mark; eyeG.visible = !C().vent; neckG.visible = !!S.item;
   for (const n in obG) { const o = S.obs.find(o => o.k === n); obG[n].visible = !!o; if (o) { const a = obPos(o); obG[n].position.set(a[0], 0, a[1]); } } ventG.visible = !!C().vent; cables(s);
   fam.visible = !!S.fam; { const a = famP(); fam.position.set(a[0], 0, a[1]); fam.rotation.y = 1.2; } nurse.visible = !!S.nurse; { const a = nurP(); nurse.position.set(a[0], 0, a[1]); nurse.rotation.y = -1.5; nurse.ap.visible = !!S.napr; }
   const ex = tab === 'exp'; op.visible = ex; ring.visible = ex; { const c = [toRoom(p, P.MARK.T7)[0], BZ], g = V.norm([225 - c[0], 0, 95 - c[1]]), r = S.dist * 100; ring.position.set(c[0], .6, c[1]); op.position.set(c[0] + g[0] * r, 0, c[1] + g[2] * r); op.rotation.y = Math.PI - Math.atan2(g[2], g[0]) * -1; op.ap.visible = !!S.apron; }
@@ -330,8 +357,24 @@ function hear(raw) {
   else if (xr && (!ready2 || has(/檢查|醫(師|生)/)) && !N) { hit1(); S.tell = 1; c.coop ? pt('好，我知道了，麻煩你。') : deaf(); }
   else if (xr && ready2) { hit1(); S.look = 1; if (S.fam) fa('要照了嗎？那我需要出去嗎？'); else if (S.nurse === 1 && !S.napr) nu('等一下，我還在旁邊。'); else me('沒有人回應，周圍沒有其他人靠近。'); }
   // 身分與懷孕
-  const nm = has(/姓名|名字|全名|叫什麼|叫甚麼|貴姓|大名|哪位/), bd = has(/生日|出生|幾年次|身分證|病歷號/);
-  if (nm || bd) { hit1(); if (!c.coop) deaf(); else { if (nm) S.idN = 1; if (bd) S.idB = 1; if (S.idN && S.idB) S.id = 1; pt(nm && bd ? `我叫${c.who.split('，')[0]}，生日和檢查單上的一樣。` : nm ? `我叫${c.who.split('，')[0]}。` : '我的生日和檢查單上的一樣。'); } } else if (has(/你是.{1,8}(嗎|吧|先生|小姐|女士)/)) { hit1(); c.coop ? pt('嗯，對。') : deaf(); }
+  const nm = has(/姓名|名字|全名|叫什麼|叫甚麼|貴姓|大名|哪位/) && !has(/我的(姓名|名字)|我叫/), bd = has(/生日|出生|幾年次/);
+  // 學生自己唸出姓名或生日、只讓病人點頭，不算核對
+  const who = c.who, q = t.match(/你(?:是不是|是|叫|的(?:名字|姓名)(?:是|叫)) ?([^ 你]{1,4}?) ?(先生|小姐|女士|對嗎|對吧|嗎|吧)/), said = t.includes(who) || t.includes(who.slice(1)) || !!q && q[1] === who[0];
+  const other = !said && !!q && !/什|甚|誰|哪|來|要|照|病|懷|男|女|不|第|姓|名/.test(q[1]) && (q[1].length > 1 || /先生|小姐|女士/.test(q[2]));
+  const num = x => { const d = '零一二三四五六七八九'; if (/^\d+$/.test(x)) return +x; const [a, b] = x.includes('十') ? x.split('十') : ['0', x]; return (x.includes('十') ? (a ? d.indexOf(a) : 1) * 10 : 0) + (b ? d.indexOf(b) : 0); };
+  const md = t.match(/([\d一二三四五六七八九十]+) ?月 ?([\d一二三四五六七八九十]+)/), yr = t.match(/([\d一二三四五六七八九十]{2,4}) ?年/), tellN = said || other, tellB = bd && !!(md || yr);
+  const badB = tellB && (md && (num(md[1]) !== c.dob[1] || num(md[2]) !== c.dob[2]) || yr && ![c.dob[0], c.dob[0] - 1911].includes(num(yr[1])));
+  const okN = nm && !tellN, okB = bd && !tellB;
+  if (nm || bd || tellN || tellB) {
+    hit1();
+    if (!c.coop) { if (N) nu('他沒辦法自己回答，請看手圈核對。'); else deaf(); }
+    else {
+      if (okN) S.idN = 1; if (okB) S.idB = 1; if (S.idN && S.idB) S.id = 1; S.nod = tellN && !S.idN || tellB && !S.idB ? 1 : 0;
+      if (okN || okB) pt(okN && okB ? `我叫${who}，生日是${dobTxt(c)}。` : okN ? `我叫${who}。` : `我的生日是${dobTxt(c)}。`);
+      else pt(other ? '不是，你叫錯人了。' : badB ? '不對，那不是我的生日。' : '嗯，對。');
+    }
+  }
+  if (has(/身分證|病歷號|健保卡/) && !okN && !okB) { hit1(); c.coop ? pt('號碼我記不得，我可以說姓名和生日。') : deaf(); }
   if (has(/懷孕|有孕|月經|生理期|懷小孩/)) { hit1(); S.preg = 1; c.coop ? pt(c.f ? '沒有懷孕，月經上週剛結束。' : '我是男生。') : deaf(); }
   // 移除物品：可以先問有沒有，再請病人拿下
   const qi = has(/有沒有|有無|是否|嗎|什麼|甚麼|哪些/) && things, yes = S.ask && has(/^ ?(好|對|是|要|嗯|麻煩|請)|拿|脫|摘|取/); if (t.trim()) S.ask = 0;
@@ -369,7 +412,7 @@ const ACT = {
   c0: [CASES[0].short, () => start(0), () => S.n === 0], c1: [CASES[1].short, () => start(1), () => S.n === 1], c2: [CASES[2].short, () => start(2), () => S.n === 2],
   kir: kit('ir', 'DR 片匣 35×43'), kco: kit('cover', '片匣防護套'), kap: kit('apron', '鉛衣'), kgr: kit('grid', 'Grid 6:1'),
   brake: ['鎖住剎車', () => { S.brake = S.brake ? 0 : 1; if (S.brake && !near()) say('剎車鎖好了，但機器離床還有點遠，arm 可能拉不到。'); }, () => S.brake], slow: ['慢速（靠近病床時）', () => { S.slow = S.slow ? 0 : 1; }, () => S.slow],
-  wash: ['手部衛生', () => { S.wash = 1; say('已完成手部衛生。'); }, () => S.wash], id: ['看手圈', () => { S.band = 1; if (!C().coop) S.id = 1; say('手圈上的姓名和病歷號與檢查單相符。'); }, () => S.band],
+  wash: ['手部衛生', () => { S.wash = 1; say('已完成手部衛生。'); }, () => S.wash], id: ['看手圈', () => { S.band = 1; if (!C().coop) S.id = 1; say(`手圈：${C().who}，生日${dobTxt(C())}`); }, () => S.band],
   tidy: ['整理地上與身上管路', () => two('移動管路', () => { S.tidy = 1; say('管路已順好，離開走道，長度也留有餘裕。'); }, '管路已順好。'), () => S.tidy],
   lead: ['把 ECG 導線移出照野', () => { if (!C().lead) return say('這位病人沒有接 ECG 監視器。'); two('移動監視導線', () => { S.lead = 0; }); }, () => C().lead && !S.lead],
   put: ['放入片匣', () => { if (!hasIR()) return say('沒有帶片匣，回「檢查單」拿。'); if (S.ir) return say('片匣已經在病人身下了。'); if (C().coop && !S.nurse && !S.lean) return say('病人還靠在床上，片匣塞不進去。'); two('抬起病人放片匣', () => { S.ir = 1; const r = a => Math.round((Math.random() * 2 - 1) * a); S.ix = r(5) || 4; S.iy = C().cy + (r(6) || -5); S.ia = r(5) || 3; S.lean = 0; if (!S.kit.cover) bad('cover'); setView('pt'); }, '病人配合往前傾，片匣放到背後了。'); }, () => S.ir],
@@ -393,7 +436,7 @@ function lacks(k) {   // [0 大項或 1 小項, 扣分用的名稱, 說法或做
   const s = S, c = C(), L = [], a = (ok, g, t, how, now) => { if (!ok) L.push([g, t, how, now]); };
   if (k === 'req') { a(s.kit.ir, 0, '沒有帶 DR 片匣', '在下面點選「DR 片匣」。'); a(s.kit.apron, 0, '沒有帶鉛衣', '自己和留在床邊的人都需要。'); a(s.kit.cover, 1, '沒有帶片匣防護套', '片匣會接觸病人，要套防護套避免交叉感染。'); if (c.grid) a(s.kit.grid, 1, '沒有帶 grid', 'Abdomen 較厚，需要 grid 減少散射。'); }
   if (k === 'car') { a(near(), 0, '機器還沒推到床邊', '推到病床側邊，讓 arm 拉得到病人上方。'); a(s.brake, 0, '沒有鎖住剎車', '機器停好就要鎖剎車，拉 arm 時才不會滑動。'); if (c.hose) a(s.tidy, 0, '管路還沒整理', `${c.hoseZh}在走道上，先整理好，避免壓到或拉扯。`); }
-  if (k === 'ask') { a(s.wash, 0, '沒有做手部衛生', '接觸病人之前要先洗手。'); a(s.id, 0, '沒有核對病人身分', phrase(c.coop ? 'id' : 'id3')); a(s.ord, 0, '沒有核對檢查單', phrase(c.coop ? 'ord' : 'ordN')); a(s.tell, 1, '沒有說明要做什麼檢查', (c.coop ? '' : '意識不清也要說明。') + phrase('tell')); if (c.f) a(s.preg, 0, '沒有詢問懷孕可能', phrase('preg')); }
+  if (k === 'ask') { a(s.wash, 0, '沒有做手部衛生', '接觸病人之前要先洗手。'); a(s.id, 0, '沒有核對病人身分', phrase(c.coop ? 'id' : 'id3'), !c.coop ? '' : s.idN ? '還沒問生日' : s.idB ? '還沒問姓名' : s.nod ? '要請病人自己說出來，只點頭不算' : ''); a(s.ord, 0, '沒有核對檢查單', phrase(c.coop ? 'ord' : 'ordN')); a(s.tell, 1, '沒有說明要做什麼檢查', (c.coop ? '' : '意識不清也要說明。') + phrase('tell')); if (c.f) a(s.preg, 0, '沒有詢問懷孕可能', phrase('preg')); }
   if (k === 'bed') { const w = c.wantHob || (c.part === 'Abdomen' ? [0, 5] : 0); a(s.ir, 0, '片匣還沒放到病人身下', c.coop ? '可以說：「請你往前傾一點」，再放片匣。' : '找護理師一起抬起病人，再放片匣。'); a(!s.roll, 0, '病人身體沒有擺正', c.coop ? phrase('str') : '和護理師一起把病人擺正。'); if (w) a(s.hob >= w[0] && s.hob <= w[1], 0, '床頭角度不合適', c.wantHob ? 'Semi-erect 要把床頭抬高，病人可以配合。' : 'KUB 要讓病人平躺。'); a(!s.item, 0, '金屬物品還沒取下', '可以說：「照的部位有沒有東西要拿下來？」'); a(!s.lead, 1, 'ECG 導線還在照野裡', '和護理師確認後，把導線移到照野外。'); if (c.grid) a(s.grid, 1, '沒有加上 grid', 'Abdomen 較厚，需要 grid 減少散射。'); }
   if (k === 'tube') {
     const ir = irOf(s), tb = tubeOf(s), h = s.ir ? hit(tb.o, tb.d, ir) : null; if (s.latch) return [[0, 'Arm 還沒拉到病人上方', '先解開 arm 卡榫，再把 tube 拉到病人上方。']]; if (!h) return [[0, 'Tube 沒有對著片匣', '調整 tube 的位置和角度，讓中心線打到片匣。']];
@@ -414,7 +457,14 @@ function release(t) { if (!br.hold || br.m === 'free') return; S.brs = 'early'; 
 const holding = () => br.hold && br.m !== 'free' && clock - br.t < HOLDS;
 /* 只有需要跟人說話的步驟才顯示對話框；備物和對位是操作機器，不顯示 */
 const TALK = { car: '訪客或護理師', ask: '病人或護理師', bed: '病人或護理師', exp: '病人、護理師或訪客', bye: '病人或護理師' };
-function fireText() { const f = $('fire'), i = ORD.indexOf(tab), e = tab === 'exp'; $('prep').hidden = !e; f.hidden = tab === 'bye'; $('tell').hidden = !TALK[tab]; if (TALK[tab]) $('cmd').placeholder = `對${TALK[tab]}說…`; f.style.gridColumn = e ? '' : '1/-1'; if (!busy) f.textContent = e ? holding() ? `曝光（閉氣中，剩 ${Math.ceil(HOLDS - clock + br.t)} 秒）` : '曝光' : i < ORD.length - 1 ? `下一步：${TABS[ORD[i + 1]][0]}` : ''; const y = ready && clock - ready < PREP; if (!spin) { $('prep').className = y ? 'on' : ''; $('prep').textContent = y ? '就緒' : 'Prep'; } }
+/* 下一步提示：擺位和對位不說「完成」，要自己看畫面判斷 */
+const NEXT = { req: 1, car: 1, ask: 1, bed: 0, tube: 0, bye: 1 };
+function nextHint() {
+  const n = $('next'), i = ORD.indexOf(tab), ok = !!NEXT[tab] && !lacks(tab).length, to = i < ORD.length - 1 && TABS[ORD[i + 1]][0], nod = tab === 'ask' && S.nod && !S.id;
+  const t = tab === 'bye' ? ok ? '收尾完成，把機器推出房門就結束了。' : '' : !(tab in NEXT) ? '' : nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? `「${TABS[tab][0]}」完成，請按下面的「下一步：${to}」` : `做好後，按下面的「下一步：${to}」`;
+  if (n.textContent !== t) n.textContent = t; n.hidden = !t; n.className = ok ? 'ok' : ''; $('fire').classList.toggle('go', ok && tab !== 'bye');
+}
+function fireText() { nextHint(); const f = $('fire'), i = ORD.indexOf(tab), e = tab === 'exp'; $('prep').hidden = !e; f.hidden = tab === 'bye'; $('tell').hidden = !TALK[tab]; if (TALK[tab]) $('cmd').placeholder = `對${TALK[tab]}說…`; f.style.gridColumn = e ? '' : '1/-1'; if (!busy) f.textContent = e ? holding() ? `曝光（閉氣中，剩 ${Math.ceil(HOLDS - clock + br.t)} 秒）` : '曝光' : i < ORD.length - 1 ? `下一步：${TABS[ORD[i + 1]][0]}` : ''; const y = ready && clock - ready < PREP; if (!spin) { $('prep').className = y ? 'on' : ''; $('prep').textContent = y ? '就緒' : 'Prep'; } }
 let busy = 0, spin = 0; setInterval(() => { if (document.querySelector('dialog[open]')) return; if (br.hold && br.m !== 'free' && clock - br.t >= HOLDS) { release('我憋不住了。'); draw(); } if (stuck) drawStuck(); fireText(); }, 250);
 const noId = h => h.replace(/ id="[^"]*"/g, ''), PAD = `<div class="pad"><button data-m="1,-1">左前</button><button data-m="1,0">前進</button><button data-m="1,1">右前</button><button data-m="0,-1">左轉</button><button data-m="0,0">停</button><button data-m="0,1">右轉</button><button data-m="-1,-1">左後</button><button data-m="-1,0">後退</button><button data-m="-1,1">右後</button></div>`;
 $('body').innerHTML = `<div id="must" role="alert" hidden></div><p id="where"></p><section id="t-req"><h2>選擇情境</h2>${bt(['c0', 'c1', 'c2'])}<h2>出發前帶齊用品</h2>${bt(['kir', 'kco', 'kap', 'kgr'])}<p class="note">帶齊才能出發。每一步都要做好才能往下，沒做好會輕扣分。</p></section>
@@ -427,7 +477,7 @@ $('body').innerHTML = `<div id="must" role="alert" hidden></div><p id="where"></
 $('tabs').innerHTML = ORD.map((k, i) => `<button data-t="${k}"><i>${i + 1}</i><span>${TABS[k][0]}</span></button>`).join('');
 function drawTop() { $('views').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button data-v="${k}" aria-pressed="${view === k}">${v}</button>`).join(''); $('show').innerHTML = [['ray', '中心線與片匣'], ['mark', '體表定位點']].map(([k, v]) => `<button data-w="${k}" aria-pressed="${!!vis[k]}">${v}</button>`).join(''); }
 function draw() {
-  const c = C(); $('sheet').innerHTML = `<b>${c.name}</b><p>${c.bed}，${c.who}</p><dl><dt>狀況</dt><dd>${c.st}</dd></dl>`;
+  const c = C(); $('sheet').innerHTML = `<b>${c.name}</b><p>${c.bed}</p><p class="pid"><b>${c.who}</b>${c.sex}，${ageOf(c)} 歲，生日${dobTxt(c)}</p>${S.band ? `<p class="pid band">手圈 <b>${c.who}</b>生日${dobTxt(c)}</p>` : ''}<dl><dt>狀況</dt><dd>${c.st}</dd></dl>`;
   document.querySelectorAll('[data-t]').forEach((b, i) => { const n = ORD.indexOf(tab); b.className = i < n ? 'past' : ''; i === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); }); $('where').textContent = TABS[tab][1]; { const h = document.querySelector(`#t-${tab} [data-log]`); if (h && !h.contains($('log'))) h.append($('log')); } for (const k in TABS) $('t-' + k).hidden = k !== tab; for (const k in OBS) $('a-o' + k).hidden = !S.obs.some(o => o.k === k);
   document.querySelectorAll('[data-a]').forEach(b => { const f = ACT[b.dataset.a][2]; if (f) b.setAttribute('aria-pressed', !!f()); });
   for (const k in SL) { $('s-' + k).value = S[k]; $('o-' + k).textContent = k === 'mi' ? MAS[S.mi] + ' mAs' : `${S[k]} ${SL[k][4]}`; }
