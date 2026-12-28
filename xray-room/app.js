@@ -88,7 +88,7 @@ function poseOf(s) {
     const f = { 'w-front': [-1, 0, 0], 'w-back': [1, 0, 0], 'w-left': [0, 0, -1], 'w-right': [0, 0, 1] }[wh]; y = [0, 1, 0]; z = f;
     o = [IRX + 4 + (/left|right/.test(wh) ? 21 : 12 + 7 * Math.abs(Math.sin(s.yaw * D)) * (s.near ? 1 : 0)) * k, 0, s.off];
   } else if (wh === 'away') { y = [0, 1, 0]; z = [.3, 0, .95]; o = [-62, 0, -62]; }
-  else if (wh === 't-sit') { return { x: [-1, 0, 0], y: [0, 1, 0], z: [0, 0, -1], o: [120, -44 * k, 62], k }; }
+  else if (wh === 't-sit') { return { x: [-1, 0, 0], y: [0, 1, 0], z: [0, 0, -1], o: [120 + s.tx, -44 * k, 62 + s.tz], k }; }
   else if (wh === 't-lat') return { x: [0, -s.dn, 0], y: [-1, 0, 0], z: [0, 0, -s.dn], o: [18 + s.tx + 171 * k, s.th + 15.5 * k, s.tz + s.off], k };
   else { y = [-1, 0, 0]; z = [0, wh === 't-pro' ? -1 : 1, 0]; o = [18 + s.tx + 171 * k, s.th + 11.3 * k, s.tz + s.off]; }
   const c = Math.cos(s.yaw * D), n = Math.sin(s.yaw * D), x0 = V.cross(y, z); z = V.norm(V.add(V.mul(z, c), V.mul(x0, n))); const x = V.cross(y, z);
@@ -125,10 +125,22 @@ for (const s of [1, -1]) { bx(12, 2, 5, mGrey, -152, -2, s * 29, wallB); bx(12, 
 const base = new T.Group(), topG = new T.Group(), trayG = new T.Group(); sc.add(base, topG, trayG);
 bx(120, 40, 46, mWhite, 110, 20, 0); const col = bx(100, 40, 40, mGrey, 110, 40, 0);
 bx(214, 3, 74, mWhite, 110, -1.5, 0, topG); bx(200, .6, 56, mPad, 110, .1, 0, topG); bx(200, .3, .5, mWhite, 110, .45, 0, topG);
-bx(56, 3, 54, mDark, 0, -TB - 2, 0, trayG); bx(8, 3, 16, mAcc, 0, -TB - 1, 36, trayG); bx(.7, 1.2, 12, mWhite, 0, .8, 36, trayG);
+bx(56, 3, 54, mDark, 0, -TB - 2, 0, trayG); bx(4, 2, 26, mGrey, 0, -TB - 1.4, 40, trayG); bx(12, 3, 9, mAcc, 0, -TB - 1, 56, trayG); bx(.7, .3, 9, mWhite, 0, -TB + .6, 56, trayG); bx(.7, 3, .3, mWhite, 0, -TB - 1, 60.6, trayG);   // 托盤把手，白線是片匣中心
 const slab = bx(43, 1.4, 43, mDark, 0, 0, 0); slab.userData.drag = 'cas'; const stool = new T.Group(); sc.add(stool); mesh(new T.CylinderGeometry(17, 17, 4, 28), mPad, 120, 32, 62, stool); mesh(new T.CylinderGeometry(3, 12, 30, 20), mGrey, 120, 15, 62, stool);
+bx(.5, .1, 42, mWhite, 0, .75, 0, slab); bx(42, .1, .5, mWhite, 0, .75, 0, slab);
+for (const k of [1, -1]) { bx(.4, .7, 3.2, mAcc, -152.4, 0, k * 25.3, wallB); bx(.4, 3.2, .7, mAcc, -152.4, k * 25.3, 0, wallB); }   // 立架外框的中心刻度
+/* 管球的紅色定位線：落在托盤把手或立架外框上，用來對片匣中心 */
+const mLas = new T.MeshBasicMaterial({ color: '#ff2a1a' }), las = [0, 1, 2].map(() => { const m = bx(1, 1, 1, mLas, 0, 0, 0); m.castShadow = m.receiveShadow = false; return m; });
+function placeLaser(a, tb) {
+  const put = (i, x, y, z, w, h, d) => { las[i].visible = true; las[i].position.set(x, y, z); las[i].scale.set(w, h, d); }; las.forEach(m => { m.visible = false; });
+  if (S.base) { if (tb.d[0] > -.2) return; const y = tb.o[1] + tb.d[1] / tb.d[0] * (-151.3 - tb.o[0]); if (Math.abs(y - a.wh) < 27) put(0, -151.2, y, 0, .3, .4, 54); return; }
+  if (S.top || tb.d[1] > -.2) return; const at = y => tb.o[0] + tb.d[0] / tb.d[1] * (y - tb.o[1]), x = at(a.th), q = at(a.th - TB);
+  if (x > a.tx + 3 && x < a.tx + 217) { put(0, x, a.th + .5, a.tz, .4, .2, 74); put(1, x, a.th - 1.5, a.tz + 37.1, .4, 3, .2); }
+  if (Math.abs(q - a.tray) < 6) put(2, q, a.th - TB + .7, 56, .4, .3, 9.2);
+}
 const casM = new T.MeshBasicMaterial({ color: '#ff7a5c', transparent: true, opacity: .45, depthTest: false }), cas = mesh(new T.PlaneGeometry(1, 1), casM, 0, 0, 0); cas.castShadow = false; cas.renderOrder = 5;
 const casE = new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(1, 1)), new T.LineBasicMaterial({ color: '#c93c1c', depthTest: false })); casE.renderOrder = 6; cas.add(casE);
+const casX = new T.Group(), mX = new T.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true }); cas.add(casX); for (const [w, h] of [[1, .012], [.012, 1]]) { const m = mesh(new T.PlaneGeometry(w, h), mX, 0, 0, 0, casX); m.castShadow = false; m.renderOrder = 7; } { const m = mesh(new T.RingGeometry(.05, .062, 40), mX, 0, 0, 0, casX); m.castShadow = false; m.renderOrder = 7; }   // 片匣中心十字線
 // 管球
 const grp = (par = sc) => { const g = new T.Group(); par.add(g); return g; }, cy = (r, h, m, x, y, z, par, n = 28) => mesh(new T.CylinderGeometry(r, r, h, n), m, x, y, z, par);
 const mShell = M('#f6f8f5', { roughness: .32 }), mTrim = M('#c3cdca', { roughness: .4, metalness: .25 }), mSteel = M('#8f9d9a', { roughness: .3, metalness: .6 }), mBlack = M('#1c2827', { roughness: .5 }), mLed = M('#4fd39a', { emissive: '#1f9a64' }), mCable = M('#2a3836', { roughness: .9 });
@@ -265,7 +277,8 @@ function frame() {
   head.position.set(...V.sub(tb.o, V.mul(tb.d, 0))); head.rotation.z = -(A.base + A.ang) * D; placeTube(A, (A.base + A.ang) * D); hv.visible = carr.visible = arm.visible = mast.visible = view !== 'beam';
   const h = hit(tb.o, tb.d, irA), sid = h ? h.k : 150; lamp.position.set(...tb.o); lamp.target.position.set(...V.add(tb.o, V.mul(tb.d, 100)));
   lamp.shadow.camera.up.set(...tb.up); field(A.w, A.h, Math.min(sid, 400));
-  slab.visible = !!S.top; slab.position.set(A.tray, A.th + .7, A.cz); trayG.visible = !S.top; stool.visible = S.where === 't-sit';
+  placeLaser(A, tb); hitDot.material.color.set(h && Math.hypot(...V.sub(h.p, irA.c)) <= 1 ? '#19a463' : '#e0311a');   // 對準片匣中心時紅點變綠
+  slab.visible = !!S.top; slab.position.set(A.tray, A.th + .7, A.cz); trayG.visible = !S.top; stool.visible = S.where === 't-sit'; stool.position.set(A.tx, 0, A.tz);
   cas.scale.set(IR, IR, 1); cas.position.set(...irA.c); cas.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(...irA.u), new T.Vector3(...irA.v), new T.Vector3(...V.cross(irA.u, irA.v))));
   ray.visible = hitDot.visible = !X && !!vis.ray && !!h && view !== 'beam'; cas.visible = !X && !!vis.ray; if (h) { ray.geometry.setFromPoints([new T.Vector3(...tb.o), new T.Vector3(...h.p)]); hitDot.position.set(...h.p); }
   // 病人
@@ -448,7 +461,8 @@ function hear(raw) {
 /* 流程分六步，順序依科內實務；畫面只說現在在哪一步，該說什麼由學生自己想 */
 const STEPS = [, ['確認', '病人剛走進 X 光室，你手上有檢查單。'], ['設備', '病人先在旁邊等。直接拖動畫面上的機器，移到大概的位置。'], ['擺位', '請病人到正確的位置，擺好姿勢。'], ['微調', ''], ['曝光', '你已回到操作室，門已關上，可以用對講機跟病人說話。'], ['QC', '看片並完成 QC，再上傳 PACS。']];
 const talk4 = () => S.step === 4 && C().id === 'chest';   // Chest 在微調時還要請病人抬下巴
-const fineTxt = () => talk4() ? '先調立架高度和管球高度。調好後，可以在下面請病人配合調整姿勢，再調整照野。' : S.base ? '拖動機器或用滑桿微調立架高度和管球高度，再調整照野。' : '拖動床面或用滑桿，讓部位對到中心線，再調整照野。';
+const lies = c => c.st === 'table' && !c.hand && !/^ank/.test(c.id);   // 病人要整個躺到床上的檢查
+const fineTxt = () => talk4() ? '先調立架高度和管球高度。調好後，可以在下面請病人配合調整姿勢，再調整照野。' : S.base ? '拖動機器或用滑桿微調立架高度和管球高度，再調整照野。' : '先調床台高度，再移動床面讓部位對到中心線，然後把管球降到正確的 SID，最後調整照野。';
 /* 依序放行：這一步沒做好就留在原地並列出缺的項目，每項第一次輕微扣分，同一項不重複扣 */
 let stuck = 0; const PTS = { bad: 8, fix: 2, redo: 5, miss: 3, small: 1, cap: 6 };
 const inFieldOf = (s, tb, h) => p => { const r = V.sub(p, tb.o), z = V.dot(r, tb.d); if (z <= 0 || !h) return -9; return Math.min(s.w / 2 / h.k - Math.abs(V.dot(r, tb.side) / z), s.h / 2 / h.k - Math.abs(V.dot(r, tb.up) / z)) * h.k; };
@@ -457,6 +471,12 @@ function lacks(n) {
   if (n === 2) {
     if ((s.base === 90) !== wall) return [[0, '管球朝向不對', wall ? '這張檢查在立架，管球要轉向立架。' : '這張檢查在床台，管球要朝下。']];
     const L = []; if (!wall && !/^knee/.test(c.id) && !!s.top !== !!c.top) L.push([1, c.top ? '片匣要放在床面上' : '片匣要放在床下托盤', c.top ? '四肢末端直接放床面，不用濾線柵。' : '部位較厚，需要床下的濾線柵。']);
+    // 床台：先對中心、管球拉高留空間，SID 等病人躺好後在微調才調
+    if (!wall && h) {
+      const far = V.len(V.sub(h.p, ir.c)); if (far > 6) L.push([far > 30 ? 0 : 1, '管球中心還沒對到片匣中心', c.top ? '光照野的十字線對到片匣上的白色十字。' : '管球的紅線對到片匣把手上的白線，管球橫向歸 0。']);
+      if (lies(c) && h.k < 110) L.push([1, '管球太低，要先拉高', '病人躺上去時頭可能會撞到管球。SID 等微調時再調。']);
+      return L;
+    }
     if (!h || Math.abs(h.k - c.sid[0]) > 20) L.push([0, '管球距離差太多', `SID 先調到 ${c.sid[0]} cm 附近，${h ? `目前 ${h.k.toFixed(0)} cm` : '目前沒有對著片匣'}。微調時再調準。`]);
     if (h && V.len(V.sub(h.p, ir.c)) > 30) L.push([0, '管球沒有對著片匣', wall ? '調整立架或管球的高度，先對到大概的位置。' : '移動片匣或管球，先對到大概的位置。']);
     return L;
@@ -510,7 +530,7 @@ $('body').innerHTML = `<div id="must" role="alert" hidden></div><p id="where" cl
 <section id="t-con"><h2>曝光條件</h2>${sl(['kvp', 'mi'])}</section><section id="t-pt"><div id="log" role="log" aria-label="對話紀錄"></div></section>
 <section id="t-fine"><div id="fine"></div><p class="note" id="fnote"></p><div id="hp"><h2>用手協助病人調整</h2>${sl(['hd', 'ht', 'chin', 'obl', 'toe', 'kf', 'hrot'])}</div></section>
 <section id="t-tube"><h2>管球朝向</h2>${bt(['b90', 'b0'])}<h2>位置與角度</h2><div id="h-tube">${sl(['ang', 'x', 'y', 'z'])}</div><p class="note">管球打角度後，中心線落在片匣上的位置會跟著偏移，片匣要跟著調整。SID 沿中心線計算。</p></section>
-<section id="t-eq"><h2>立式攝影架</h2><div id="h-wall">${sl(['wh'])}</div><h2>床台</h2><div id="h-table">${sl(['tray', 'cz', 'th', 'tx', 'tz'])}</div><h2>片匣位置</h2>${bt(['top1', 'top0'])}<p class="note">片匣獨立移動，不會跟著床面或管球走。橘色框是片匣的實際位置（考試時不顯示）。</p></section>
+<section id="t-eq"><h2>立式攝影架</h2><div id="h-wall">${sl(['wh'])}</div><h2>床台</h2><div id="h-table">${sl(['tray', 'cz', 'th', 'tx', 'tz'])}</div><h2>片匣位置</h2>${bt(['top1', 'top0'])}<p class="note">床下片匣裝在床台，移動床面時不會跟著動；放在床面上的片匣會跟著床面走。對中心：床下片匣把手上的白線、立架外框的刻度，都要和管球打出的紅線對齊；放在床面上的片匣，用光照野的十字線對片匣的白色十字。橘色框是片匣的實際位置（考試時不顯示）。</p></section>
 <section id="t-exp"><h2>光照野大小（在片匣平面）</h2>${sl(['w', 'h'])}<p class="note">影像範圍就是光照野的範圍，只要照野沒有超出橘色的片匣框。</p></section>`;
 /* 微調時把常用的滑桿搬到最前面；只在步驟或朝向改變時搬動，拖曳中不受影響 */
 const HOME = { 'h-tube': ['ang', 'x', 'y', 'z'], 'h-wall': ['wh'], 'h-table': ['tray', 'cz', 'th', 'tx', 'tz'] }; let lay = '';
@@ -520,7 +540,7 @@ function layout() {
   const k = S.step === 4 ? 'f' + S.base : 'home'; if (k === lay) return; lay = k; for (const h in HOME) HOME[h].forEach(x => $(h).append(row(x)));
   if (S.step === 4) (S.base ? ['wh', 'y'] : ['tx', 'tz']).forEach(x => $('fine').append(row(x)));
   for (const h in HOME) $(h).previousElementSibling.hidden = !$(h).children.length;
-  $('fnote').textContent = S.base ? '立架和管球要一起對到同一個高度。' : '床面帶著病人移動，管球和片匣不動。';
+  $('fnote').textContent = S.base ? '立架和管球要一起對到同一個高度。' : S.top ? '床面帶著病人和床面上的片匣移動，管球不動。' : '床面帶著病人移動，管球和床下片匣不動。';
 }
 let quitting = 0;
 function drawMode() {
@@ -544,7 +564,7 @@ function draw() {
   const c = C(); $('sheet').innerHTML = `<b>${cname()}</b><p><span class="how">${how(c)}</span>部位 ${c.part}</p>${orderOf().length > 1 ? `<p>這張單照 ${orderOf().map(i => CASES[idx(i)].name).join('、')}</p>` : ''}<p class="pid"><b>${c.who}</b>${c.sex}，${ageOf(c)} 歲<br>生日 ${dobTxt(c)}</p>`;
   drawMode(); drawStuck(); { const ok = S.step === 1 && !lacks(1).length, n = $('next'); n.hidden = S.step > 4; n.className = ok ? 'ok' : ''; const nod = S.step === 1 && S.nod && !X; n.textContent = nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? '確認完成，請按下面的「下一步：設備」' : S.step < 5 ? `做好後，按下面的「下一步：${STEPS[S.step + 1][0]}」` : ''; $('fire').classList.toggle('go', ok); } $('show').hidden = !!X; const tb = TABS[S.step]; if (tb && !tb[tab]) tab = Object.keys(tb)[0]; layout();
   $('tabs').innerHTML = tb ? Object.entries(tb).map(([k, v]) => `<button data-t="${k}" aria-pressed="${k === tab}">${v}</button>`).join('') : ''; for (const k of ['fine', 'tube', 'eq', 'exp']) $('t-' + k).hidden = !tb || k !== tab;
-  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = STEPS[S.step][1] || fineTxt();
+  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = S.step === 2 && C().st === 'table' ? `病人先在旁邊等。直接拖動機器，把管球和片匣的中心對好${lies(C()) ? '，管球拉高，留空間讓病人躺上去' : ''}。` : STEPS[S.step][1] || fineTxt();
   $('steps').innerHTML = STEPS.slice(1).map((x, i) => `<button data-st="${i + 1}" id="st-${i + 1}" ${S.step === i + 1 ? 'aria-current="step"' : ''} class="${i + 1 < S.step ? 'past' : ''}"><i>${i + 1}</i>${x[0]}</button>`).join('');
   document.querySelectorAll('[data-a]').forEach(b => { const f = ACT[b.dataset.a][2]; if (f) b.setAttribute('aria-pressed', !!f()); });
   for (const k in SL) { $('s-' + k).value = S[k]; $('n-' + k).textContent = slN(k); $('o-' + k).textContent = /^(hd|ht|chin)$/.test(k) ? headTxt(k) : k === 'toe' && (S.where === 't-lat' || S.out) ? (X ? '' : S.toe ? `${S.toe > 0 ? '往前倒' : '往後仰'} ${Math.abs(S.toe)}°` : '正側面') : k === 'hrot' ? (X ? '' : S.hrot === 0 ? '手掌平放' : S.hrot === 90 ? '正側面' : S.hrot + '°') : k === 'kf' ? S.kf + '°' : k === 'toe' ? (S.toe > 0 ? '內轉 ' : S.toe < 0 ? '外轉 ' : '') + Math.abs(S.toe) + '°' : k === 'obl' ? S.obl + '°' : k === 'ang' ? angT(S.ang) : k === 'mi' ? MAS[S.mi] + ' mAs' : `${S[k]} ${SL[k][4]}`; }
@@ -556,7 +576,9 @@ document.addEventListener('click', e => {
   else if (d.exam) { $('dlg').close(); startExam(); return; } else if (d.quit) { if (!quitting) { quitting = 1; drawMode(); return; } X = null; quitting = 0; start(S.n); return; } else if (d.xnext) { $('dlg').close(); xstep(); return; } else if (d.pair) { $('dlg').close(); startNext(+d.pair); return; } else if (d.xend) { $('dlg').close(); X = null; start(0); return; }
   else if (d.next) { $('dlg').close(); start(ORDER[(ORDER.indexOf(S.n) + 1) % ORDER.length]); return; } else if (d.back) { $('dlg').close(); goStep(+d.back); } else if (d.go) { $('dlg').close(); start(+d.go); return; } else return; draw();
 });
-function set(k, v) { if (k === 'w' || k === 'h') { S.fld = 1; } if (S.hold) release('我先呼吸一下。'); S[k] = Math.min(SL[k][2], Math.max(SL[k][1], v)); if (k === 'obl') S.yaw = -S.near * S.obl; draw(); }
+function set(k, v) { if (k === 'w' || k === 'h') { S.fld = 1; } if (S.hold) release('我先呼吸一下。'); const was = S[k]; S[k] = Math.min(SL[k][2], Math.max(SL[k][1], v));
+  if (S.top) { if (k === 'tx') S.tray += S.tx - was; if (k === 'tz') S.cz += S.tz - was; }   // 放在床板上的片匣跟著床板走；床下片匣固定在床台
+  if (k === 'obl') S.yaw = -S.near * S.obl; draw(); }
 $('mode').addEventListener('change', e => { if (e.target.id === 'pick') start(+e.target.value); });
 $('body').addEventListener('input', e => { const k = e.target.id.slice(2); if (SL[k]) set(k, +e.target.value); });
 function start(n) { S = fresh(n); log = []; tab = 'eq'; Q = null; setView('all'); draw(); }
