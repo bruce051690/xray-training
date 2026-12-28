@@ -415,7 +415,8 @@ function hear(raw) {
 }
 /* 流程分六步，順序依科內實務；畫面只說現在在哪一步，該說什麼由學生自己想 */
 const STEPS = [, ['確認', '病人剛走進 X 光室，你手上有檢查單。'], ['設備', '病人先在旁邊等。直接拖動畫面上的機器，移到大概的位置。'], ['擺位', '請病人到正確的位置，擺好姿勢。'], ['微調', ''], ['曝光', '你已回到操作室，門已關上，可以用對講機跟病人說話。'], ['QC', '看片並完成 QC，再上傳 PACS。']];
-const fineTxt = () => S.base ? '拖動機器或用滑桿微調立架高度和管球高度，再調整照野。' : '拖動床面或用滑桿，讓部位對到中心線，再調整照野。';
+const talk4 = () => S.step === 4 && C().id === 'chest';   // Chest 在微調時還要請病人抬下巴
+const fineTxt = () => talk4() ? '先調立架高度和管球高度。調好後，可以在下面請病人配合調整姿勢，再調整照野。' : S.base ? '拖動機器或用滑桿微調立架高度和管球高度，再調整照野。' : '拖動床面或用滑桿，讓部位對到中心線，再調整照野。';
 /* 依序放行：這一步沒做好就留在原地並列出缺的項目，每項第一次輕微扣分，同一項不重複扣 */
 let stuck = 0; const PTS = { bad: 8, fix: 2, redo: 5, miss: 3, small: 1, cap: 6 };
 const inFieldOf = (s, tb, h) => p => { const r = V.sub(p, tb.o), z = V.dot(r, tb.d); if (z <= 0 || !h) return -9; return Math.min(s.w / 2 / h.k - Math.abs(V.dot(r, tb.side) / z), s.h / 2 / h.k - Math.abs(V.dot(r, tb.up) / z)) * h.k; };
@@ -428,7 +429,7 @@ function lacks(n) {
     if (h && V.len(V.sub(h.p, ir.c)) > 30) L.push([0, '管球沒有對著片匣', wall ? '調整立架或管球的高度，先對到大概的位置。' : '移動片匣或管球，先對到大概的位置。']);
     return L;
   }
-  const L = grade(s, c, ir, tb, h, inFieldOf(s, tb, h), at() === (s.base === 90 ? 'wall' : 'table'), poseOf(s), 1).filter(l => l[4] === n && (l[0] === 0 || n === 3 && l[0] === 1));
+  const L = grade(s, c, ir, tb, h, inFieldOf(s, tb, h), at() === (s.base === 90 ? 'wall' : 'table'), poseOf(s), 1).filter(l => l[4] === n && (l[0] === 0 || l[0] === 1 && (n === 3 || /下巴/.test(l[1]) && !c.head)));
   if (n === 4) L.forEach(l => { if (/^SID/.test(l[1])) l[1] = `SID 還沒調好（目前 ${h.k.toFixed(0)} cm）`; });
   if (n === 4 && !s.fld) return [[0, '照野還沒有調整', '曝光前，請先將照野範圍調整至適當大小。'], ...L.filter(l => !/範圍被切|照野開/.test(l[1]))];
   return L;
@@ -509,9 +510,9 @@ function drawTop() { $('show').hidden = !!X;
 }
 function draw() {
   const c = C(); $('sheet').innerHTML = `<b>${cname()}</b><p><span class="how">${how(c)}</span>部位 ${c.part}</p>${orderOf().length > 1 ? `<p>這張單照 ${orderOf().map(i => CASES[idx(i)].name).join('、')}</p>` : ''}<p>${c.who}</p>`;
-  drawMode(); drawStuck(); $('show').hidden = !!X; const tb = TABS[S.step]; if (tb && !tb[tab]) tab = Object.keys(tb)[0]; layout();
+  drawMode(); drawStuck(); { const ok = S.step === 1 && !lacks(1).length, n = $('next'); n.hidden = S.step > 4; n.className = ok ? 'ok' : ''; n.textContent = ok ? '確認完成，請按下面的「下一步：設備」' : S.step < 5 ? `做好後，按下面的「下一步：${STEPS[S.step + 1][0]}」` : ''; $('fire').classList.toggle('go', ok); } $('show').hidden = !!X; const tb = TABS[S.step]; if (tb && !tb[tab]) tab = Object.keys(tb)[0]; layout();
   $('tabs').innerHTML = tb ? Object.entries(tb).map(([k, v]) => `<button data-t="${k}" aria-pressed="${k === tab}">${v}</button>`).join('') : ''; for (const k of ['fine', 'tube', 'eq', 'exp']) $('t-' + k).hidden = !tb || k !== tab;
-  $('tabs').hidden = !tb; $('ask').hidden = !!tb; $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = STEPS[S.step][1] || fineTxt();
+  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = STEPS[S.step][1] || fineTxt();
   $('steps').innerHTML = STEPS.slice(1).map((x, i) => `<button data-st="${i + 1}" id="st-${i + 1}" ${S.step === i + 1 ? 'aria-current="step"' : ''} class="${i + 1 < S.step ? 'past' : ''}"><i>${i + 1}</i>${x[0]}</button>`).join('');
   document.querySelectorAll('[data-a]').forEach(b => { const f = ACT[b.dataset.a][2]; if (f) b.setAttribute('aria-pressed', !!f()); });
   for (const k in SL) { $('s-' + k).value = S[k]; $('n-' + k).textContent = slN(k); $('o-' + k).textContent = /^(hd|ht|chin)$/.test(k) ? headTxt(k) : k === 'toe' && (S.where === 't-lat' || S.out) ? (X ? '' : S.toe ? `${S.toe > 0 ? '往前倒' : '往後仰'} ${Math.abs(S.toe)}°` : '正側面') : k === 'hrot' ? (X ? '' : S.hrot === 0 ? '手掌平放' : S.hrot === 90 ? '正側面' : S.hrot + '°') : k === 'kf' ? S.kf + '°' : k === 'toe' ? (S.toe > 0 ? '內轉 ' : S.toe < 0 ? '外轉 ' : '') + Math.abs(S.toe) + '°' : k === 'obl' ? S.obl + '°' : k === 'ang' ? angT(S.ang) : k === 'mi' ? MAS[S.mi] + ' mAs' : `${S[k]} ${SL[k][4]}`; }
@@ -585,7 +586,7 @@ function grade(s, c, ir, tb, h, inField, there, ps, seen) {   // 每一項的第
   if (c.shr) a(s.shr ? 0 : 2, s.shr ? '肩膀沒有放低' : '肩膀有放低', s.shr ? `肩膀蓋住 C6、C7。${q1('肩膀放鬆往下')}` : '', 'cov');
   if (c.hum === 0) a(s.hum ? 0 : 2, s.hum ? '轉動了外傷病人的手臂' : '沒有轉動患側手臂', s.hum ? '懷疑脫臼或骨折時，手臂要維持原來的姿勢。' : '');
   if (c.id === 'chest') a(s.fwd ? 2 : 1, s.fwd ? '肩膀有往前' : '沒有請病人把肩膀往前', s.fwd ? '' : `肩胛骨會疊在肺野上。${q1('肩膀往前貼')}`);
-  if (c.chin) a(s.chin >= 10 ? 2 : 1, s.chin >= 10 ? '下巴有抬高' : '沒有請病人抬高下巴', s.chin >= 10 ? '' : `${c.id === 'chest' ? '下巴可能蓋到肺尖。' : '下頜會蓋到上段頸椎。'}${q1('下巴抬高')}`);
+  if (c.chin) a(s.chin >= 10 ? 2 : 1, s.chin >= 10 ? '下巴有抬高' : '沒有請病人抬高下巴', s.chin >= 10 ? '' : `${c.id === 'chest' ? '立架調好高度後，下巴可能蓋到肺尖。' : '下頜會蓋到上段頸椎。'}${q1('下巴抬高')}`, undefined, c.id === 'chest' ? 4 : 3);
   if (c.toe) {
     const [lo, hi, t] = c.toe, g = s.toe >= lo && s.toe <= hi ? 2 : s.toe >= lo - t && s.toe <= hi + t ? 1 : 0, now = s.toe > 0 ? `內轉 ${s.toe}°` : s.toe < 0 ? `外轉 ${-s.toe}°` : '沒有旋轉';
     a(g, g === 2 ? `下肢內轉適當（${s.toe}°）` : `下肢旋轉不對（目前${now}）`, g === 2 ? (c.id === 'pelvis' ? '股骨頸平行影像板，lesser trochanter 藏在骨幹後面。' : '') : `應該內轉約 ${c.id === 'knee' ? '3–5' : c.id === 'ankap' ? '5' : `${lo}–${hi}`}°。${s.toe < lo ? c.toeLo : c.toeHi}${q1(sq(c.toeQ))}`, 'rot', Math.max(lo - s.toe, s.toe - hi) <= 12 ? 4 : 3);
