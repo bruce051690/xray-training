@@ -51,7 +51,7 @@ dialog::backdrop{background:#041412cc}
 #res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #film{background:#000;display:grid;place-items:center;padding:14px;min-height:280px}
 #film canvas{max-width:100%;max-height:min(76vh,720px)}
-.note a{color:inherit}#must{margin:0 0 12px;padding:10px 14px;border-radius:8px;background:var(--ac);color:#2b0d05}#must[hidden]{display:none}#must ul{margin:6px 0 0;padding:0 0 0 18px}#must li{margin:4px 0;font-weight:700}#must small{display:block;font-weight:400;font-size:14px;line-height:1.5}#rep h3{font-size:17px;margin:16px 0 0;color:var(--ink)}#rep ul.ded{margin:6px 0}#rep ul.ded li{display:flex;justify-content:space-between;gap:12px;padding:7px 0}#rep ul.ded li>b{white-space:nowrap}#rep:focus{outline:0}#rep{max-height:calc(100vh - 24px);padding:18px 20px;overflow:auto}
+.note a{color:inherit}#rep h3{font-size:17px;margin:16px 0 0;color:var(--ink)}#rep ul.ded{margin:6px 0}#rep ul.ded li{display:flex;justify-content:space-between;gap:12px;padding:7px 0}#rep ul.ded li>b{white-space:nowrap}#rep:focus{outline:0}#rep{max-height:calc(100vh - 24px);padding:18px 20px;overflow:auto}
 #rep h2{font-size:26px;line-height:1.15;color:var(--ink);font-weight:900;margin:0 0 4px}
 #rep ul{list-style:none;margin:12px 0;padding:0}#rep li{padding:8px 0;border-top:1px solid #ffffff22;display:grid;grid-template-columns:56px 1fr;gap:10px}
 #rep li>b{font-size:14px;line-height:1.7}.g{color:var(--ok)}.b{color:var(--ac)}.w{color:var(--warn)}
@@ -60,7 +60,7 @@ dialog::backdrop{background:#041412cc}
 @media(max-width:860px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,42fr) minmax(0,58fr)}header{padding:8px 12px}h1{display:none}#sheet{padding:6px 10px}#sheet b{font-size:17px}#sheet p{margin:0;font-size:13px}nav{padding:0 12px 8px}#body{padding:10px 12px}footer{padding:8px 12px}#read{font-size:13px;padding:5px 9px;top:auto;bottom:60px;right:8px}#views,#show{left:8px}#views{top:8px}#show{bottom:8px}#views button,#show button{font-size:13px;padding:2px 9px}#say{bottom:auto;top:58px;font-size:14px;width:max-content}#res{grid-template-columns:minmax(0,1fr)}dialog{overflow:auto}#film canvas{max-height:52vh}#rep{max-height:none}nav button{font-size:14px}}
 
 nav{grid-template-columns:repeat(4,minmax(0,1fr))}nav button{white-space:nowrap;padding:4px 2px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:5px;background:none;color:var(--dim)}nav i{font-style:normal;font-size:13px;font-weight:700;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:var(--hi);color:var(--ink);flex:none}nav .past{color:var(--ink)}nav .past i{background:var(--dim);color:#0e3330}nav [aria-current]{background:var(--ink);color:#0e3330;font-weight:700}nav [aria-current] i{background:var(--ac);color:#2b0d05}
-#where{margin:0 0 14px;font-size:17px;font-weight:700}[hidden]{display:none!important}
+#here{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}#where{margin:0;font-size:17px;font-weight:700}#prev{flex:none;font-size:15px;padding:4px 12px}[hidden]{display:none!important}
 #read{grid-template-columns:auto auto}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:300px;margin:0 auto}
 .pad button{min-height:58px;font-size:15px;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -76,7 +76,7 @@ footer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}#tell{grid-
 #film canvas{touch-action:none;cursor:ew-resize}#film p{margin:8px 0 0;font-size:14px;color:var(--dim)}
 .q{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:7px 0;border-top:1px solid #ffffff22}.q span small{display:block;color:var(--dim);font-size:13px}
 .q button{min-width:64px}#fix{justify-content:center;margin-top:8px}
-@media(max-width:860px){nav{display:flex;gap:2px}nav button{flex:1;font-size:14px;padding:2px}nav button:not([aria-current]) span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}nav [aria-current]{flex:2.4}#where{font-size:15px;margin-bottom:8px}#sheet dl{display:none}.pad button{min-height:48px}}
+@media(max-width:860px){nav{display:flex;gap:2px}nav button{flex:1;font-size:14px;padding:2px}nav button:not([aria-current]) span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}nav [aria-current]{flex:2.4}#here{margin-bottom:8px}#where{font-size:15px}#sheet dl{display:none}.pad button{min-height:48px}}
 </style></head><body>
 <div id="app">
  <main id="room"><div id="load">正在準備病房…</div>
