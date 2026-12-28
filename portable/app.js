@@ -34,7 +34,7 @@ const fresh = n => { const r = (a, b) => Math.round(a + Math.random() * (b - a))
   return { n, shots: 0, t0: Date.now(), got: 0, bad: {}, obs: c.obs.map(k => ({ k, m: 0 })), mx: 196, mz: 112, mr: 180, brake: 0, slow: 0,
     ded: {}, kit: { ir: 0, cover: 0, apron: 0, grid: 0 }, wash: 0, id: 0, tell: 0, preg: 0, nurse: 0, napr: 0, tidy: 0, lead: c.lead, item: c.item || 0, hob: c.hob, roll: s() * r(5, 9), off: s() * 3, calm: 0,
     ir: 0, ix: 0, iy: 0, ia: 0, land: 0, grid: 0, latch: 1, th: 180, r: 55, y: 135, al: 0, be: 0, col: 0, w: 20, h: 20, light: 0, kvp: 70, mi: 9, fam: c.fam, apron: 0, dist: .5, look: 0, warn: 0,
-    done: {}, said: {}, lean: 0, idN: 0, idB: 0, nod: 0, band: 0, pre: '', trap: trapOf(c), know: { pt: r(0, 1), fa: r(0, 1), nu: r(0, 1) }, asked: 0, src: 0, end: 0 }; };
+    done: {}, said: {}, lean: 0, idN: 0, idB: 0, nod: 0, band: 0, pre: '', trap: trapOf(c), know: { pt: r(0, 1), fa: r(0, 1), nu: r(0, 1) }, asked: 0, src: 0, redo: 0, redoSaid: 0, end: 0 }; };
 let S = fresh(0), tab = 'req', view = 'drive', vis = { ray: 1, mark: 0 }, clock = 0, br = { m: 'free', t: 0 }, ready = 0;
 const C = () => CASES[S.n], bad = k => { S.bad[k] = (S.bad[k] || 0) + 1; };
 
@@ -351,7 +351,8 @@ function hear(raw) {
   }
   const left = used;
   // 核對檢查單：問病人今天要照哪個部位；無法回答時問護理師或家屬（暫定做法，待科內確認）
-  const obj = /移除|拿掉|拿下|取下|取出|脫掉|脫下|金屬|飾品|首飾|項鍊|口袋|鑰匙|眼鏡|假牙|手錶|戒指/, things = has(obj) || has(/(身上|部位).{0,8}(東西|物品)/), tq = !things && (RXH.test(t) || RXO.test(t)) && !has(/我(是|來)/), asks = !left && !things && !tq && has(/(知道|曉得|清楚|了解).{0,12}(照|拍|檢查|部位)|(照|拍|檢查|做).{0,6}(哪|什麼|甚麼|部位)|哪.{0,4}(部位|照|拍)|(今天|這次|這床|是).{0,10}(照|拍|檢查).{0,10}(嗎|對不對|對吧|沒錯|是不是)|(核對|確認).{0,8}(檢查單|醫囑|部位|檢查)/);
+  const obj = /移除|拿掉|拿下|取下|取出|脫掉|脫下|金屬|飾品|首飾|項鍊|口袋|鑰匙|眼鏡|假牙|手錶|戒指/, things = has(obj) || has(/(身上|部位).{0,8}(東西|物品)/), again = S.redo && c.coop && !N && !left && REDO.test(t),   // 因為吸閉氣而重照：先向病人說明要再照一次
+    tq = !things && !again && (RXH.test(t) || RXO.test(t)) && !has(/我(是|來)/), asks = !left && !things && !tq && !again && has(/(知道|曉得|清楚|了解).{0,12}(照|拍|檢查|部位)|(照|拍|檢查|做).{0,6}(哪|什麼|甚麼|部位)|哪.{0,4}(部位|照|拍)|(今天|這次|這床|是).{0,10}(照|拍|檢查).{0,10}(嗎|對不對|對吧|沒錯|是不是)|(核對|確認).{0,8}(檢查單|醫囑|部位|檢查)/);
   if (tq && !left) { hit1(); if (N) { if (!S.nurse) { S.nurse = 1; S.look = 0; } nu(history(t, 'nu')); } else if (F && !(c.coop && !has(/家屬|訪客|親友|家人/))) S.fam ? fa(history(t, 'fa')) : me('家屬現在不在床邊。'); else if (c.coop) pt(history(t, 'pt')); else deaf(); }
   if (asks) { hit1(); if (N) { S.nurse = 1; S.look = 0; S.ord = 1; nu(`對，醫囑是 ${c.part}，和檢查單一樣。`); } else if (S.fam && (c.coop ? has(/家屬|家人|訪客|親友/) : F)) { S.ord = 1; fa(c.part === 'Chest' ? '對，醫師說要照胸部。' : '對，醫師說要照肚子。'); } else if (c.coop) { S.ord = 1; pt(c.part === 'Chest' ? '知道，醫師說要照胸部。' : '知道，要照肚子。'); } else deaf(); }
   if (!asks && has(/哪.{0,3}不舒服|怎麼了|為什麼.{0,4}(來|住院)/)) { hit1(); c.coop ? pt('沒有特別說明，就是要照 X 光。') : deaf(); }
@@ -361,11 +362,12 @@ function hear(raw) {
   const hold = has(/安撫|固定|扶(一下|住|著|好|病人)|壓住|穩住|抓住|抓好|按住|壓著/), call = has(/幫|協助|支援|過來|一起|搬|抬/) && N || has(/(找|叫|需要|有沒有|有).{0,3}(人|誰).{0,6}(幫|協助|支援)|誰.{0,4}(幫|協助)/) || (hold && !c.coop);
   if (!left && (hold || !used) && call) { hit1(); const was = S.nurse; S.nurse = 1; S.look = 0; if (hold && c.rest) { S.calm = 1; nu('好，我扶著，他比較安靜了。'); } else nu(was === 1 ? '我在這裡，需要我做什麼？' : '來了，我站在另一側幫你，管路我看著。'); }
   if (!used && N) { hit1(); S.nurse ? nu('嗯？需要我做什麼？') : me('護理師在護理站，聽到你叫了，但不知道你要什麼。'); }
+  if (again) { hit1(); S.redo = 2; if (!S.fam) S.look = 1; pt('好，這次我會照你說的做。'); }
   // 出聲提醒曝光；tube 還沒到位時，同樣的話算是說明檢查
   const xr = has(/x ?-? ?ray|x ?光|曝光|照相|拍照|攝影|拍片|(要|準備|開始|現在|來|幫你).{0,4}(照|拍)|檢查/i), ready2 = S.ir && !S.latch;
   if (asks && !has(/幫你|醫(師|生)/)) { /* 只是在核對，不算說明或曝光提醒 */ }
   else if (xr && (!ready2 || has(/檢查|醫(師|生)/)) && !N) { hit1(); S.tell = 1; c.coop ? pt('好，我知道了，麻煩你。') : deaf(); }
-  else if (xr && ready2) { hit1(); S.look = 1; if (S.fam) fa('要照了嗎？那我需要出去嗎？'); else if (S.nurse === 1 && !S.napr) nu('等一下，我還在旁邊。'); else me('沒有人回應，周圍沒有其他人靠近。'); }
+  else if (xr && ready2) { hit1(); S.look = 1; if (S.fam) fa('要照了嗎？那我需要出去嗎？'); else if (S.nurse === 1 && !S.napr) nu('等一下，我還在旁邊。'); else if (!again) me('沒有人回應，周圍沒有其他人靠近。'); }
   // 身分與懷孕
   const nm = has(/姓名|名字|全名|叫什麼|叫甚麼|貴姓|大名|哪位/) && !has(/我的(姓名|名字)|我叫/), bd = has(/生日|出生|幾年次/);
   // 學生自己唸出姓名或生日、只讓病人點頭，不算核對
@@ -470,9 +472,9 @@ const TALK = { car: '訪客或護理師', ask: '病人或護理師', bed: '病�
 /* 下一步提示：擺位和對位不說「完成」，要自己看畫面判斷 */
 const NEXT = { req: 1, car: 1, ask: 1, bed: 0, tube: 0, bye: 1 };
 function nextHint() {
-  const n = $('next'), i = ORD.indexOf(tab), ok = !!NEXT[tab] && !lacks(tab).length, to = i < ORD.length - 1 && TABS[ORD[i + 1]][0], nod = tab === 'ask' && S.nod && !S.id;
-  const t = tab === 'bye' ? ok ? '收尾完成，把機器推出房門就結束了。' : '' : !(tab in NEXT) ? '' : nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? `「${TABS[tab][0]}」完成，請按下面的「下一步：${to}」` : `做好後，按下面的「下一步：${to}」`;
-  if (n.textContent !== t) n.textContent = t; n.hidden = !t; n.className = ok ? 'ok' : ''; $('fire').classList.toggle('go', ok && tab !== 'bye');
+  const n = $('next'), i = ORD.indexOf(tab), ok = !!NEXT[tab] && !lacks(tab).length, to = i < ORD.length - 1 && TABS[ORD[i + 1]][0], nod = tab === 'ask' && S.nod && !S.id, re = tab === 'exp' && breathRedo();
+  const t = re ? S.redo === 1 ? '上一張呼吸沒有配合好，重照前要再跟病人說一次。' : 'Prep 就緒後，重新請病人吸氣、閉住，再曝光。' : tab === 'bye' ? ok ? '收尾完成，把機器推出房門就結束了。' : '' : !(tab in NEXT) ? '' : nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? `「${TABS[tab][0]}」完成，請按下面的「下一步：${to}」` : `做好後，按下面的「下一步：${to}」`;
+  if (n.textContent !== t) n.textContent = t; n.hidden = !t; n.className = re ? 're' : ok ? 'ok' : ''; $('fire').classList.toggle('go', ok && tab !== 'bye');
 }
 function fireText() { nextHint(); const f = $('fire'), i = ORD.indexOf(tab), e = tab === 'exp'; $('prep').hidden = !e; f.hidden = tab === 'bye'; $('tell').hidden = !TALK[tab]; if (TALK[tab]) $('cmd').placeholder = `對${TALK[tab]}說…`; f.style.gridColumn = e ? '' : '1/-1'; if (!busy) f.textContent = e ? holding() ? `曝光（閉氣中，剩 ${Math.ceil(HOLDS - clock + br.t)} 秒）` : '曝光' : i < ORD.length - 1 ? `下一步：${TABS[ORD[i + 1]][0]}` : ''; const y = ready && clock - ready < PREP; if (!spin) { $('prep').className = y ? 'on' : ''; $('prep').textContent = y ? '就緒' : 'Prep'; } }
 let busy = 0, spin = 0; setInterval(() => { if (document.querySelector('dialog[open]')) return; if (br.hold && br.m !== 'free' && clock - br.t >= HOLDS) { release('我憋不住了。'); draw(); } if (stuck) drawStuck(); fireText(); }, 250);
@@ -512,8 +514,9 @@ function start(n) { stuck = ''; vis.mark = 0; S = fresh(n); log = []; tab = 'req
 
 /* ---------- 曝光 ---------- */
 function unsafe(quiet) { const l = []; if (S.fam) l.push('家屬還在病床旁。'); if (S.nurse === 1 && !S.napr) l.push('護理師在床邊而且沒有穿鉛衣。'); if (S.dist < 2) l.push(`你離病人只有 ${S.dist} 公尺，至少要退到 2 公尺。`); if (!S.apron) l.push('你還沒穿鉛衣。'); if (!quiet && !S.look) l.push('還沒有出聲提醒周圍的人要曝光了。'); return l; }
+const breathRedo = () => S.redo && C().coop;
 function usePre(k) { S.pre = k; S.kvp = PRE[k][1]; S.mi = MAS.indexOf(PRE[k][2]); }
-function prep() { if (spin) return; if (S.got) return say('影像已經上傳 PACS，不需要再曝光。'); if (!S.ir) return say('片匣還沒放好。'); if (S.latch) return say('Tube 還沒拉到病人上方。'); if (!S.fset) { bad('field'); return ask('照野還沒調整', '<p>曝光前，請先將照野範圍調整至適當大小。</p>', [['去調整照野', () => { toStep('tube'); draw(); $('s-w').scrollIntoView({ block: 'center' }); }]]); } if (!S.pre) return ask('還沒選擇劑量', '<p>依照射部位選一個劑量預設鍵，再按 Prep。</p>', [['去選劑量', () => $('prenote').scrollIntoView({ block: 'center' })]]); const l = unsafe(); if (l.length) { bad('unsafe'); return ask('先不要曝光', `<p>周遭環境還沒確認好：</p><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>`, [['我去處理']]); } spin = 1; $('prep').textContent = '轉子加速…'; setTimeout(() => { spin = 0; ready = clock; draw(); say('Prep 就緒。看準呼吸再曝光。'); }, 1200); }
+function prep() { if (spin) return; if (S.got) return say('影像已經上傳 PACS，不需要再曝光。'); if (!S.ir) return say('片匣還沒放好。'); if (S.latch) return say('Tube 還沒拉到病人上方。'); if (!S.fset) { bad('field'); return ask('照野還沒調整', '<p>曝光前，請先將照野範圍調整至適當大小。</p>', [['去調整照野', () => { toStep('tube'); draw(); $('s-w').scrollIntoView({ block: 'center' }); }]]); } if (!S.pre) return ask('還沒選擇劑量', '<p>依照射部位選一個劑量預設鍵，再按 Prep。</p>', [['去選劑量', () => $('prenote').scrollIntoView({ block: 'center' })]]); if (S.redo === 1) return ask('先再跟病人說一次', `<p>上一張因為呼吸沒有配合好要重照。先告訴病人要再照一次。</p><p>可以說：「${REDOT}」</p>`, [['我去跟病人說', () => $('cmd').focus()]]); const l = unsafe(); if (l.length) { bad('unsafe'); return ask('先不要曝光', `<p>周遭環境還沒確認好：</p><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>`, [['我去處理']]); } spin = 1; $('prep').textContent = '轉子加速…'; setTimeout(() => { spin = 0; ready = clock; draw(); say('Prep 就緒。看準呼吸再曝光。'); }, 1200); }
 /* 管路、電極等加在共用假體上（身體座標） */
 function extras(c, lead, m) {   // m：右位心時投影會左右相反，體外的導線先反過來抵銷
   const o = [], cy = (a, b, r, mu) => { const d = V.sub(b, a), h = V.len(d) / 2; if (!h) return; const y = V.mul(d, .5 / h), rf = Math.abs(y[1]) > .9 ? [1, 0, 0] : [0, 1, 0], u = V.norm(V.sub(rf, V.mul(y, V.dot(rf, y)))), w = V.cross(u, y); o.push({ t: 'c', c: V.mul(V.add(a, b), .5), ax: [V.mul(u, r), V.mul(y, h), V.mul(w, r)], mu }); }, el = (p, r, mu, x) => o.push({ t: 'e', c: p, ax: [[r[0], 0, 0], [0, r[1], 0], [0, 0, r[2]]], mu, ...x });
@@ -525,7 +528,7 @@ function extras(c, lead, m) {   // m：右位心時投影會左右相反，體�
   if (lead) for (const [x, y] of [[9, 134], [-9, 134], [10, 113]]) { el([m * x, y, 11.6], [.75, .75, .12], 6); wire([[m * x, y, 11.8], [m * x * .5, y - 6, 12.6], [m * -4, 112, 12.8], [m * -10, 98, 12.6]], .12, 3.4); } return o;
 }
 function fire() {
-  if (!(ready && clock - ready < PREP)) return say('先按 Prep，等轉子就緒。'); ready = 0; S.heldOK = holding() ? 1 : 0; busy = 1; $('fire').textContent = '曝光中…'; const b0 = breath(clock), b1 = breath(clock + .05), rate = Math.abs(b1 - b0) / .05; S.shots++; $('fire').disabled = true; say('曝光。影像讀出中…'); draw(); setTimeout(() => { try { expose(b0, rate); } finally { $('fire').disabled = false; busy = 0; } }, window.HOLD ? 0 : 350);
+  if (!(ready && clock - ready < PREP)) return say('先按 Prep，等轉子就緒。'); if (breathRedo() && !holding()) return ask('還沒請病人閉氣', `<p>重照時，之前的閉氣指令已經失效，要重新說一次。</p><p>${phrase('bre')}</p>`, [['我去跟病人說', () => $('cmd').focus()]]); ready = 0; S.heldOK = holding() ? 1 : 0; busy = 1; $('fire').textContent = '曝光中…'; const b0 = breath(clock), b1 = breath(clock + .05), rate = Math.abs(b1 - b0) / .05; S.shots++; S.redo = S.redoSaid = 0; $('fire').disabled = true; say('曝光。影像讀出中…'); draw(); setTimeout(() => { try { expose(b0, rate); } finally { $('fire').disabled = false; busy = 0; } }, window.HOLD ? 0 : 350);
 }
 const inFieldOf = (s, tb, h) => p => { const r = V.sub(p, tb.o), z = V.dot(r, tb.d); if (z <= 0 || !h) return -9; return Math.min(s.w / 2 / h.k - Math.abs(V.dot(r, tb.side) / z), s.h / 2 / h.k - Math.abs(V.dot(r, tb.up) / z)) * h.k; };
 function expose(b, rate) {
@@ -584,6 +587,8 @@ function sideItem(lr, v, c, sent) {
   const fact = was ? '儀器原本的標示是對的。' : '這張的 R 原本印到病人左側了。', fix = was ? same ? '' : '不需要移動 R。' : '要把 R 移到另一側。左右標錯在系統裡修正，不需要因此重照。';
   return [g, t, fact + (dx ? TRAP.dextro.why : C().clue) + fix + (C().part === 'Chest' && !dx ? '少數病人內臟左右相反，和標示不符時要先核對，不要直接改標示。' : '')];
 }
+/* 呼吸沒配合好而重照（只限能配合的病人）：S.redo 1 還沒說明，2 已說明。之前的閉氣指令不能沿用 */
+const REDO = /再.{0,3}(照|拍|來|一次|一張)|重(照|拍|來|新)|多(照|拍)|剛(剛|才)|上一張|模糊|(有|會)動到/, REDOT = '剛剛呼吸有動到，影像不清楚，要再照一張';
 /* 問病史與植入物：病人、家屬、護理師都可以問，問到知道的人就算確認。wide 是看到影像後，問法可以比較籠統 */
 const RXH = /心臟|右位|左右相反|內臟|器官/, RXO = /開(過)?刀|手術|植入|裝(過|了|有|什|東)|節律|支架|人工|骨釘|鋼釘|鋼板|螺絲|體內|身體裡/, RXW = /金屬|關節|知道|特別|異常|以前|之前|病史|醫(生|師)|疾病|不一樣/;
 const history = (t, w, wide) => { const a = answer(t, w, wide); return w !== 'pt' && C().f ? a.replace(/他/g, '她') : a; };
@@ -603,11 +608,12 @@ function qc(G, cvs, DI, mas, lr) {
     if (wait) { if (rel) { wait = 0; free(); S.freed = 1; he('病人', '呼……好，謝謝。'); f.replaceChildren(film); } else he('', '（病人還憋著氣，等你說可以呼吸）'); return; }
     const N = has(/護理師|護士|護理人員|學姊|學姐|學長|學妹|學弟/), F = has(/家屬|訪客|親友|家人|太太|先生|阿姨|叔叔|兒子|女兒/) && !(c.coop && !has(/家屬|訪客|親友|家人/)), w = N ? 'nu' : F ? 'fa' : 'pt', nm = { nu: '護理師', fa: '家屬', pt: '病人' }[w];
     if (w === 'fa' && !c.fam) return he('', '現在沒有家屬在場，可以問護理師。'); if (w === 'pt' && !c.coop) return he('', '病人沒辦法回答，可以問' + (c.fam ? '家屬或護理師。' : '護理師。'));
+    if (w === 'pt' && REDO.test(v) && !RXO.test(v)) { S.redoSaid = 1; return he('病人', '好，這次我會照你說的做。'); }
     he(nm, history(v, w, 1) || (rel ? '好，謝謝。' : '不好意思，我聽不太懂，可以再說清楚一點嗎？'));
   };
   const rep = $('rep'), form = () => { if (wait) { rep.innerHTML = `<h2>曝光完成</h2><p class="note">病人還在閉氣，影像正在處理。你要對病人說什麼？</p>${box('病人')}<div class="bt"><button data-z="skip">直接看影像</button></div>`; return; } rep.innerHTML = `<h2>QC 影像</h2><p class="note">第 ${S.shots} 次曝光。${cvs ? '儀器已自動翻轉影像並標上 R。' : ''}逐項判斷，完成後再上傳 PACS。</p>${cvs ? `<div class="q lr"><span>Side marker<small>左右標示和病人的解剖位置一致嗎</small></span>${[['ok', '一致'], ['bad', '不一致'], ['un', '無法確定']].map(([k, t]) => `<button data-l="${k}" aria-pressed="${side === k}">${t}</button>`).join('')}</div>` : ''}${Object.entries(QC).map(([k, v]) => `<div class="q"><span>${v[0]}<small>${v[1]}</small></span><button data-q="${k}" data-y="1" aria-pressed="${my[k] === 1}">合格</button><button data-q="${k}" data-y="0" aria-pressed="${my[k] === 0}">不合格</button></div>`).join('')}<h3>有疑問時再確認</h3>${box(c.coop ? c.fam ? '病人、家屬或護理師' : '病人或護理師' : c.fam ? '家屬或護理師' : '護理師')}<div class="bt"><button data-z="doc">詢問醫師</button><button data-z="old">查詢舊片</button></div><div class="bt" style="margin-top:18px"><button class="pri" data-z="ok">上傳 PACS</button><button data-z="re">不合格，要重照</button></div><p class="note" id="qn"></p>${SRC}`; $('qtxt').value = txt; };
   const show = ok => {
-    const right = ok !== need, si = cvs ? sideItem(lr, side, cvs, ok) : null; if (!told) { if (!right) bad(ok ? 'accBad' : 'reGood'); } const mis = cvs && cvs.rt; if (cvs && !told && side !== (lr === 'ok' ? 'ok' : 'bad')) bad('side'); if (mis && ok && !sideUp) { sideUp = 1; bad('sideUp'); } told = 1; const ti = trapItem(), imp = ti && S.trap !== 'dextro', sent = ok && !need && !mis; if (sent) S.got = 1; if (sent || need) $('fix')?.remove(); S.fin = G; S.last = Object.fromEntries(Object.entries(G).map(([k, g]) => [k, g[0]]));
+    const right = ok !== need, si = cvs ? sideItem(lr, side, cvs, ok) : null; if (!told) { if (!right) bad(ok ? 'accBad' : 'reGood'); } const mis = cvs && cvs.rt; if (cvs && !told && side !== (lr === 'ok' ? 'ok' : 'bad')) bad('side'); if (mis && ok && !sideUp) { sideUp = 1; bad('sideUp'); } told = 1; const ti = trapItem(), imp = ti && S.trap !== 'dextro', sent = ok && !need && !mis; if (sent) S.got = 1; if (need && c.coop && !G.bre[0]) S.redo = S.redoSaid ? 2 : 1; if (sent || need) $('fix')?.remove(); S.fin = G; S.last = Object.fromEntries(Object.entries(G).map(([k, g]) => [k, g[0]]));
     rep.innerHTML = `<h2>${need ? '這張要重照' : ok ? (mis ? '左右標示還沒修正' : '影像合格，已上傳 PACS') : '其實這張可以接受'}</h2><p class="note">${right ? (si && si[0] < 2 ? (mis && ok ? '影像品質判斷正確，但左右標錯不能上傳。回到 QC 修正後再上傳。' : '影像品質判斷正確，但左右標示要再注意。') : '你的決定和評估結果一致。') : ok ? '你把不合格的影像上傳了，會影響診斷。' : '不必要的重照會讓病人多一次劑量。回到 QC 把影像上傳 PACS。'}</p><ul>${si ? `<li><b class="${'bwg'[si[0]]}">${['要修正', '可改善', '正確'][si[0]]}</b><p>${si[1]}<small>${si[2]}</small></p></li>` : ''}${Object.entries(G).map(([k, g]) => `<li><b class="${'bwg'[g[0]]}">${['不合格', '可改善', '合格'][g[0]]}</b><p>${QC[k][0]}：${g[1]}<small>${g[2]}${my[k] !== undefined && !!my[k] !== g[0] > 0 ? k === 'art' && imp ? ` 影像上的${TRAP[S.trap].n}是體內植入物，不用重照。` : ' 你的判斷不同。' : ''}</small></p></li>`).join('')}${ti ? `<li><b class="${'bwg'[ti[0]]}">${['要修正', '可改善', '正確'][ti[0]]}</b><p>${ti[1]}<small>${ti[2]}</small></p></li>` : ''}${ms.map(k => `<li><b class="${/(2|id3)$/.test(k) ? 'w' : 'b'}">${/(2|id3)$/.test(k) ? '太晚' : '漏掉'}</b><p>${SAYS[k][0]}<small>${phrase(k)}</small></p></li>`).join('')}</ul><div class="bt">${need ? '<button data-z="go" data-s="bed">重新擺位</button><button data-z="go" data-s="tube">重新對位</button><button data-z="go" data-s="exp">直接重照</button>' : sent ? '<button class="pri" data-z="go" data-s="bye">收尾離開</button>' : '<button class="pri" data-z="back">回到 QC</button>'}</div><p class="note">標準與 DI 界線為教學用，須由科內確認。</p>${SRC}`; rep.scrollTop = 0; rep.need = need; };
   rep.onclick = e => { const d = e.target.closest('button')?.dataset; if (!d) return; if (d.l) { side = d.l; form(); } else if (d.q) { my[d.q] = +d.y; form(); } else if (d.z === 'skip') { wait = 0; free(); bad('nofree'); f.replaceChildren(film); form(); } else if (d.z === 'doc' || d.z === 'old') { const T = TRAP[S.trap]; if (T) S.src = 1; chat.push([1, d.z === 'doc' ? '（詢問醫師）' : '（查詢舊片）'], [0, d.z === 'doc' ? `醫師：${T ? T.doc : '沒有特別的病史，請依影像判斷。'}` : `舊片：${T ? T.old : '和這張比對，沒有特別發現。'}`]); form(); } else if (d.z === 'back') { form(); rep.scrollTop = 0; } else if (d.z === 'go') { $('dlg').close(); goStep(d.s); S.look = 0; draw(); } else if (d.z) { const left = 6 - Object.keys(my).length + (cvs && !side ? 1 : 0); if (left) { $('qn').textContent = `還有 ${left} 項沒有判讀，完成 QC 才能上傳。`; return; } show(d.z === 'ok'); } }; rep.oninput = e => { if (e.target.id === 'qtxt') txt = e.target.value; }; rep.onsubmit = e => { e.preventDefault(); const v = $('qtxt').value.trim(); if (!v) return; txt = ''; tellQ(v); form(); $('qtxt').focus({ preventScroll: true }); }; form(); $('dlg').oncancel = e => e.preventDefault(); $('dlg').showModal(); rep.focus({ preventScroll: true }); $('dlg').scrollTop = 0;
 }
