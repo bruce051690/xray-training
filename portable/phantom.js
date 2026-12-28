@@ -324,6 +324,11 @@
     items(); return P;
     // 沒取下的物品
     function items() {
+    // 體內植入物：節律器、右側人工髖關節、腰椎骨釘
+    const chain = (L, w) => { for (let i = 1; i < L.length; i++) cyl(L[i - 1], L[i], w, 9, { metal: 1 }); };
+    if (o.imp === 'pacer') { E([10.2, 130, 8.6], [2.5, 2.1, .45], 6, { metal: 1 }); E([9.4, 132.2, 8.6], [1.3, .7, .4], 4, { metal: 1 }); chain([[8.8, 132.8, 8.4], [7.6, 135, 6], [5, 135.6, 3.4], [2, 134.4, 2], [-.6, 132, 1.4], [-2.2, 128.6, 1], [-2.7, 124.5, .8], [-2.3, 120.5, 1], [-.6, 117, 2.2], [2, 115, 3.6], [4.8, 114, 4.8]], .13); }
+    if (o.imp === 'hip') { const f = limbs(o, -1).sfem, h = p => { const q = f(p); return [-q[0], q[1], q[2]]; }; E(h([8.7, 88.6, -1.3]), [2.5, 2.5, 2.5], 1.6, { metal: 1 }); E(h([8.9, 88.3, -1.3]), [1.6, 1.6, 1.6], 5, { metal: 1 }); cyl(h([9.2, 88, -1.4]), h([12, 83.6, -1.4]), .75, 6, { metal: 1 }); const st = [[12, 83.8, -1.4, 1.15], [11.9, 80, -.7, .95], [11.5, 75, .2, .75], [11.1, 69, .6, .6], [10.9, 65.5, .7, .45]]; for (let i = 1; i < st.length; i++) for (let k = 0; k < 14; k++) { const t = k / 14, p = st[i - 1].map((v, j) => v + (st[i][j] - v) * t); E(h(p.slice(0, 3)), [p[3], .7, p[3]], 2.2, { metal: 1 }); } }
+    if (o.imp === 'screw') both(s => { for (const [y, x] of [[107.4, 2.3], [104, 2.4], [100.6, 2.6]]) { cyl([s * (x + .5), y, -6.6], [s * (x - 1), y - .1, .6], .3, 7, { metal: 1 }); E([s * (x + .5), y, -6.8], [.6, .6, .6], 6, { metal: 1 }); } cyl([s * 2.8, 108.6, -7.2], [s * 3.1, 99.6, -7.2], .3, 7, { metal: 1 }); });
     if (o.necklace) {
       let a = null;
       for (let k = 0; k <= 44; k++) { const f = k / 44 * 2 * Math.PI, p = [7.2 * Math.sin(f), 137.2 - 4.4 * Math.cos(f) , 1.2 + 8 * Math.cos(f)]; if (a && k % 1 === 0) cyl(a, add(a, mul(sub(p, a), .8)), .13, 9, { metal: 1 }); a = p; }
@@ -403,7 +408,7 @@
     const off = o.lat && !on, L = off ? o.offleg || OFFLEG : LEGS[o.legs] || LEGS.flat, flat = !off && (o.lat || !o.legs || o.legs === 'flat'), rot = ((o.toe ?? 0) + (TOE0[o.detail] ?? 0)) * D * (on || o.detail === 'pelvis' ? 1 : .3), kn = flat ? J0.kn : L[1], an = flat ? J0.an : L[2];
     const wide = o.open && !on ? p => [p[0] + Math.max(0, 88 - p[1]) * .16, p[1], p[2]] : null;
     const fe = pipe(around(J0.hip, J0.kn, rot), flat ? null : seg(J0.hip, J0.kn, J0.hip, kn)), ti = pipe(around(J0.kn, J0.an, rot), flat ? null : seg(J0.kn, J0.an, kn, an), flat && o.kf && on ? bend(o.kf) : null), sb = flat && o.kf && on ? softBend(o.kf) : null, tr = around(J0.kn, J0.an, rot);
-    const f = (/^ankle/.test(o.detail) && !o.dors ? 25 : flat ? 12 : 0) * D * (o.dors ? 0 : 1), ft = pipe(p => { const y = p[1] - J0.an[1], z = p[2] - J0.an[2]; return [p[0], J0.an[1] + y * Math.cos(f) - z * Math.sin(f), J0.an[2] + y * Math.sin(f) + z * Math.cos(f)]; }, ti);
+    const f = (/^ankle/.test(o.detail) && !o.dors ? 25 : flat ? 12 : 0) * D * (o.dors ? 0 : 1), ft = pipe(p => { const y = p[1] - J0.an[1], z = p[2] - J0.an[2], q = Math.max(0, Math.min(1, (z - 2) / 6)), dx = o.detail === 'ankle' ? -(z - 2) * .24 * q * q * (3 - 2 * q) : 0; return [p[0] + dx, J0.an[1] + y * Math.cos(f) - z * Math.sin(f), J0.an[2] + y * Math.sin(f) + z * Math.cos(f)]; }, ti);
     if (o.shrug) { const up = p => [p[0], p[1] + 3.4, p[2]]; return { scap: pipe(scap, up), clav: pipe(clav, p => [p[0], p[1] + 3.4 * Math.min(1, Math.max(0, (p[0] - 2) / 9)), p[2]]), hum: pipe(hu, up), fore: pipe(fo, up), hnd: pipe(fo, up), fem: fe, tib: ti, foot: ft, sfem: sb ? pipe(fe, sb) : fe, stib: sb ? pipe(tr, sb) : ti, arm: pipe(hu, up) }; }
     return { scap, clav, hum: hu, fore: fo, hnd: fo, fem: pipe(fe, wide), tib: pipe(ti, wide), foot: pipe(ft, wide), sfem: pipe(fe, sb, wide), stib: pipe(sb ? tr : ti, sb, wide), arm: hu };
   }
