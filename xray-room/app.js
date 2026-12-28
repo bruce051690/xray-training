@@ -502,7 +502,8 @@ const LEAVE = '請先離開，到旁邊等一下';
 const offTxt = () => at() === 'table' ? '請病人先下床' : '請病人先到旁邊';
 const lies = c => c.st === 'table' && !c.hand && !/^ank/.test(c.id);   // 病人要整個躺到床上的檢查
 const fineTxt = () => talk4() ? '先調立架高度、管球高度和 SID。調好後，可以在下面請病人配合調整姿勢，再調整照野。' : S.base ? '拖動機器或用滑桿微調立架高度、管球高度和 SID，再調整照野。' : '先調床台高度，再移動床面讓部位對到中心線，然後把管球降到正確的 SID，最後調整照野。';
-/* 不逐步放行：往下一步時只把沒做好的項目記下來，上傳後才一起列出。只有照野沒調過不能曝光 */
+/* 不逐步放行，只有照野沒調過不能曝光。來得及補做的都不扣分，下面兩個時間點還沒做好才記下來：
+   病人就位時設備還沒調好；曝光時還沒問懷孕、沒核對或沒繫固定帶。身分和檢查單在就位後才核對，另由 idLate、partLate 判斷 */
 const MID = 2;   // 設備步驟管球左右的容許誤差（cm），放行後自動歸中
 let stuck = 0; const PTS = { bad: 8, fix: 2, redo: 5, miss: 3, small: 1, cap: 5 };
 const inFieldOf = (s, tb, h) => p => { const r = V.sub(p, tb.o), z = V.dot(r, tb.d); if (z <= 0 || !h) return -9; return Math.min(s.w / 2 / h.k - Math.abs(V.dot(r, tb.side) / z), s.h / 2 / h.k - Math.abs(V.dot(r, tb.up) / z)) * h.k; };
@@ -532,7 +533,7 @@ function lacks(n) {
 /* 同一件事在步驟紀錄和最後結果的說法不同，用 fam 歸成同一項，才不會重複扣分 */
 const fam = t => /管球朝向/.test(t) ? 'base' : /姓名|生日|身分/.test(t) ? 'id' : /檢查單$|檢查單太晚/.test(t) ? 'part' : /床面上|托盤|片匣位置/.test(t) ? 'tray' : /中心|管球左右|沒有對著片匣/.test(t) ? 'cen' : t.replace(/（.*?）|[\d.°]+/g, '');
 function dock(n, L) { for (const [, t] of L) { const k = (n > 5 ? n : '') + fam(t); if (!S.ded[k]) S.ded[k] = [n, n > 5 ? PTS.miss : PTS.small, t]; } }
-/* 最後仍沒做好的只算在最後結果；後來補做好的才算過程紀錄，合計最多扣 PTS.cap */
+/* 最後仍沒做好的只算在最後結果；太晚才補做好的才算過程紀錄，合計最多扣 PTS.cap */
 function dedOf(all) { const bad = new Set(all.filter(l => l[0] < 2).map(l => fam(l[1]))); let left = PTS.cap; return Object.values(S.ded).filter(d => d[0] > 5 || !bad.has(fam(d[2]))).map(d => { if (d[0] > 5) return d; const v = Math.min(d[1], left); left -= v; return [d[0], v, d[2]]; }); }
 /* 呼吸沒配合好而重照：S.redo 1 還沒跟病人說明，2 已說明、還要重新下呼吸指令。只提醒，不另外扣分 */
 const AGAIN = /再.{0,3}(照|拍|來|一次|一張)|重(照|拍|來|新)|多(照|拍)|剛(剛|才).{0,8}(動|模糊|清楚)|上一張|模糊|(有|會)動到/, AGAINQ = '可以說：「剛剛呼吸有動到，影像不清楚，要再照一張」';
@@ -550,8 +551,7 @@ function drawStuck() { if (stuck === 5 && S.step === 5 && !S.pre) { $('must').hi
 function goStep(n) {
   if (n > 5) return;
   for (let k = S.step; k < n; k++) {
-    const L = lacks(k); if (k < 4) { dock(k, L); continue; }   // 微調的結果直接看影像，不另外記
-    if (L.some(fldL)) { if (S.step !== 4) toStep(4); stuck = 4; tab = 'exp'; $('body').scrollTop = 0; return; }
+    if (k === 4 && lacks(4).some(fldL)) { if (S.step !== 4) toStep(4); stuck = 4; tab = 'exp'; $('body').scrollTop = 0; return; }
   }
   toStep(n);
 }
@@ -568,6 +568,7 @@ function talk(v) {
   if (re) { S.redo = 2; a = '好，這次我會照你說的做。' + a; }
   if (S.hold && st0 < 5) { S.hold = 0; S.ph = ''; S.early = 1; a += '（還沒要曝光，病人憋不住，先恢復呼吸了）'; } else if (S.hold) { heldAt = Date.now(); S.early = 0; } else if (held && S.ph === ph && !/呼吸|吸|吐/.test(v)) { if (bodyKey() === k) S.hold = 1; else rel = 1; }
   if (!id0 && S.idN && S.idB && w0 !== 'away') S.idLate = 1; if (!pt0 && S.part && w0 !== 'away') S.partLate = 1;
+  if (w0 === 'away' && at()) dock(2, lacks(2));
   if (w0 !== S.where) { if (view !== 'beam') setView(at() ? 'pt' : 'all'); }
   if (rel) { S.early = 1; S.ph = ''; a = '呼……' + a; }
   if (C().any) S.side = C().head ? (S.hb ? -Math.sign(S.hb) : S.side) : S.where === 'w-right' ? -1 : 1;
@@ -635,7 +636,7 @@ function draw() {
   document.querySelectorAll('[data-a]').forEach(b => { const f = ACT[b.dataset.a][2]; if (f) b.setAttribute('aria-pressed', !!f()); });
   document.querySelectorAll('[data-pre]').forEach(b => b.setAttribute('aria-pressed', S.pre === b.dataset.pre)); $('prenote').textContent = S.pre ? `${PRE[S.pre][0]}：${S.kvp} kVp、${MAS[S.mi]} mAs` : '依照射部位選一個，再下呼吸指令。';
   for (const k in SL) { $('s-' + k).value = S[k]; $('n-' + k).textContent = slN(k); $('o-' + k).textContent = /^(hd|ht|chin)$/.test(k) ? headTxt(k) : k === 'toe' && (S.where === 't-lat' || S.out) ? (X ? '' : S.toe ? `${S.toe > 0 ? '往前倒' : '往後仰'} ${Math.abs(S.toe)}°` : '正側面') : k === 'hrot' ? (X ? '' : S.hrot === 0 ? '手掌平放' : S.hrot === 90 ? '正側面' : S.hrot + '°') : k === 'kf' ? S.kf + '°' : k === 'toe' ? (S.toe > 0 ? '內轉 ' : S.toe < 0 ? '外轉 ' : '') + Math.abs(S.toe) + '°' : k === 'obl' ? S.obl + '°' : k === 'ang' ? angT(S.ang) : k === 'mi' ? MAS[S.mi] + ' mAs' : `${S[k]} ${SL[k][4]}`; }
-  const t = tubeOf(S), h = hit(t.o, t.d, irOf(S)); $('rs').textContent = h ? h.k.toFixed(0) + ' cm' : '沒有對到'; $('ra').textContent = angT(S.ang); $('rf').textContent = `${S.w} × ${S.h}`; $('log').innerHTML = log.length ? '' : '<p class="note">在下面的欄位對病人說話，病人會照你說的做。沒做好也可以往下，上傳後再一起列出來。</p>'; log.forEach(([me, t]) => $('log').append(Object.assign(document.createElement('p'), { className: me ? 'me' : 'he', textContent: t }))); fireText(); window.claude?.hot?.snapshot?.(() => ({ S, X, tab, vis, log, d: $('cmd').value }));
+  const t = tubeOf(S), h = hit(t.o, t.d, irOf(S)); $('rs').textContent = h ? h.k.toFixed(0) + ' cm' : '沒有對到'; $('ra').textContent = angT(S.ang); $('rf').textContent = `${S.w} × ${S.h}`; $('log').innerHTML = log.length ? '' : '<p class="note">在下面的欄位對病人說話，病人會照你說的做。忘記的步驟可以隨時退回去補做，來得及就不扣分。</p>'; log.forEach(([me, t]) => $('log').append(Object.assign(document.createElement('p'), { className: me ? 'me' : 'he', textContent: t }))); fireText(); window.claude?.hot?.snapshot?.(() => ({ S, X, tab, vis, log, d: $('cmd').value }));
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -655,7 +656,7 @@ function start(n) { vis.mark = 0; S = fresh(n); log = []; tab = 'eq'; Q = null; 
 
 /* ---------- 曝光、成像、回饋 ---------- */
 function expose() {
-  S.held = S.hold ? 1 : 0; S.freed = 0;
+  dock(1, lacks(1)); dock(3, lacks(3).filter(l => /固定帶/.test(l[1]))); S.held = S.hold ? 1 : 0; S.freed = 0;
   const s = S, c = C(), ir = irOf(s), tb = tubeOf(s), h = hit(tb.o, tb.d, ir), wallNow = s.base === 90, there = at() === (wallNow ? 'wall' : 'table'), ps = poseOf(s);
   const inField = inFieldOf(s, tb, h);
   const sit = s.where === 't-sit', iv = sit ? [0, 0, -1] : ir.v, flip = !sit && there && V.dot(ps.x, ir.u) < 0 ? -1 : 1, u = sit ? [1, 0, 0] : V.mul(ir.u, flip);; seenU = u;   // 顯示時病人左側在畫面右側
@@ -819,8 +820,8 @@ $('dlg').addEventListener('cancel', e => e.preventDefault());
 const li = A => A.map(l => `<li><b class="${'bwg'[l[0]]}">${['要修正', '可改善', '正確'][l[0]]}</b><div><p>${l[1]}</p>${l[2] ? `<small>${l[2]}</small>` : ''}</div></li>`).join('');
 /* 計分：100 分起算，要修正扣 12、可改善扣 4、每重照一次扣 10，最低 0 分 */
 function score(L, H) { const all = [...H, ...L], n = g => all.filter(l => l[0] === g).length, ded = dedOf(all), cut = ded.reduce((a, d) => a + d[1], 0); return { name: cname(), g: X ? XG().g : 0, shots: S.shots, ded, bad: all.filter(l => l[0] < 2).sort((a, b) => a[0] - b[0]).map(l => l.slice(0, 3)), pt: Math.max(0, 100 - PTS.bad * n(0) - PTS.fix * n(1) - PTS.redo * (S.shots - 1) - cut) }; }
-const dedTxt = w => w.ded.length || w.shots > 1 ? `<h2 class="sub">過程中的扣分（後來有補做）</h2><ul class="ded">${w.ded.map(d => `<li><span>${STEPS[d[0]][0]}：${d[2]}</span><b>${d[1] ? `−${d[1]}` : '已達上限'}</b></li>`).join('')}${w.shots > 1 ? `<li><span>重照 ${w.shots - 1} 次</span><b>−${PTS.redo * (w.shots - 1)}</b></li>` : ''}</ul>` : '';
-const RULE = `每張 100 分起算。最後結果的要修正扣 ${PTS.bad} 分，可改善扣 ${PTS.fix} 分，每重照一次扣 ${PTS.redo} 分。當下漏掉、後來有補做的，每項只扣 ${PTS.small} 分，最多 ${PTS.cap} 分；同一項不重複扣。`;
+const dedTxt = w => w.ded.length || w.shots > 1 ? `<h2 class="sub">過程中的扣分（補做得太晚）</h2><ul class="ded">${w.ded.map(d => `<li><span>${STEPS[d[0]][0]}：${d[2]}</span><b>${d[1] ? `−${d[1]}` : '已達上限'}</b></li>`).join('')}${w.shots > 1 ? `<li><span>重照 ${w.shots - 1} 次</span><b>−${PTS.redo * (w.shots - 1)}</b></li>` : ''}</ul>` : '';
+const RULE = `每張 100 分起算。最後結果的要修正扣 ${PTS.bad} 分，可改善扣 ${PTS.fix} 分，每重照一次扣 ${PTS.redo} 分。漏掉的步驟，來得及補做就不扣分；設備要在病人就位前調好，太晚才補的每項扣 ${PTS.small} 分，最多 ${PTS.cap} 分。`;
 function show(film, html) { $('film').replaceChildren(...film); $('rep').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); $('rep').focus({ preventScroll: true }); $('rep').scrollTop = 0; $('dlg').scrollTop = 0; draw(); }
 const REDO = '<button data-back="3">重新擺位</button><button data-back="4">重新微調</button><button data-back="5">直接重照</button>';
 function examNote(head, sub, cv, done) { show(cv ? [cv] : [Object.assign(document.createElement('p'), { textContent: '沒有影像。' })], `<h2>${head}</h2><p class="note">${cname()}，第 ${S.shots} 次曝光。${sub}</p><div class="bt">${done ? `<button data-xnext="1" class="pri">${X.i + 1 >= X.q.length ? '看成績' : XG().k + 1 < XG().n ? '照下一張' : '下一題'}</button>` : REDO}</div>`); }
