@@ -495,7 +495,11 @@ const STEPS = [, ['確認', '病人剛走進 X 光室，你手上有檢查單。
 const talk4 = () => S.step === 4 && C().id === 'chest';   // Chest 在微調時還要請病人抬下巴
 /* 微調時病人擋住片匣，看不到管球中心有沒有跑掉，所以鎖住管球的左右；高度、SID 和床的長軸方向仍可調。
    片匣放在床面上的四肢檢查看得到片匣的十字，不鎖 */
-const locked = () => S.step === 4 && !C().top && !!at();
+const seeIR = () => C().st === 'table' && !!S.top;   // 平板實際放在床面上才看得到十字，不看檢查的標準放法
+const locked = () => S.step === 4 && !seeIR() && !!at();
+/* 四肢末端的標準是平板放床面，但科內可能直接用床下托盤：不扣分，只提醒 */
+const TRAYTX = '標準做法是把平板放在床面上，不用鉛柵。放在床下托盤時，X 光會穿過鉛柵，通常需要較高劑量。請依科內規定操作。';
+const trayUse = () => !!C().top && !S.top;
 const lockK = k => locked() && k === 'z';
 const lockTxt = () => S.base ? '管球左右已鎖定，因為病人擋住片匣，看不到中心。左右偏了請移動病人。' : '管球左右已鎖定，因為病人擋住片匣，看不到中心。左右偏了請移動床面。';
 const LEAVE = '請先離開，到旁邊等一下';
@@ -511,10 +515,10 @@ function lacks(n) {
   const s = S, c = C(), ir = irOf(s), tb = tubeOf(s), h = hit(tb.o, tb.d, ir), wall = c.st === 'wall';
   if (n === 2) {
     if ((s.base === 90) !== wall) return [[0, '管球朝向不對', wall ? '這張檢查在立架，管球要轉向立架。' : '這張檢查在床台，管球要朝下。']];
-    const L = []; if (!wall && !/^knee/.test(c.id) && !!s.top !== !!c.top) L.push([1, c.top ? '片匣要放在床面上' : '片匣要放在床下托盤', c.top ? '四肢末端直接放床面，不用濾線柵。' : '部位較厚，需要床下的濾線柵。']);
+    const L = []; if (!wall && !/^knee/.test(c.id) && s.top && !c.top) L.push([1, '片匣要放在床下托盤', '部位較厚，需要床下的濾線柵。']);
     // 床台：先對中心、管球拉高留空間，SID 等病人躺好後在微調才調
     if (!wall && h) {
-      const far = V.len(V.sub(h.p, ir.c)); if (far > 6) L.push([far > 30 ? 0 : 1, '管球中心還沒對到片匣中心', c.top ? '光照野的十字線對到片匣上的白色十字。' : '管球的紅線對到片匣把手上的白線，管球橫向歸 0。']); else if (!c.top && Math.abs(h.p[2]) > MID) L.push([1, '管球左右沒有對到片匣中央', '管球橫向歸 0。微調時左右會鎖住，要在這裡先對好。']);
+      const far = V.len(V.sub(h.p, ir.c)); if (far > 6) L.push([far > 30 ? 0 : 1, '管球中心還沒對到片匣中心', s.top ? '光照野的十字線對到片匣上的白色十字。' : '管球的紅線對到片匣把手上的白線，管球橫向歸 0。']); else if (!s.top && Math.abs(h.p[2]) > MID) L.push([1, '管球左右沒有對到片匣中央', '管球橫向歸 0。微調時左右會鎖住，要在這裡先對好。']);
       if (lies(c) && h.k < 110) L.push([1, '管球太低，要先拉高', '病人躺上去時頭可能會撞到管球。SID 等微調時再調。']);
       return L;
     }
@@ -542,6 +546,7 @@ const redoMsg = () => S.step !== 5 ? '' : !S.redo ? S.early && !S.hold && C().br
 function drawPt() {
   const w = at(), n = S.step, need = w === 'wall' && C().st === 'wall' && !S.strap && (n === 4 || n === 5);
   $('stbox').hidden = !(w === 'wall' && (n === 3 || need)); $('sttx').hidden = !need;
+  $('trayn').hidden = !(trayUse() && S.base === 0 && (n === 2 || n === 3)); $('trayn').textContent = TRAYTX;
   $('offbox').hidden = !w || n > 3; $('offbt').textContent = offTxt(); $('ptbar').hidden = $('stbox').hidden && $('offbox').hidden;
   if (n === 2 && w) $('where').textContent = `病人已經${w === 'table' ? '在床上' : '站在立架前'}。設備還要大幅移動時，先請病人${w === 'table' ? '下床' : '到旁邊'}，避免撞到，調好再請病人過來。`;
   if (n > 3 && !w) $('where').textContent = '病人還在旁邊等。按上面的「擺位」，請病人就位。';
@@ -556,7 +561,7 @@ function goStep(n) {
   toStep(n);
 }
 function toStep(n) {
-  stuck = 0; release('我先呼吸一下。'); S.step = n; if (n > 2 && !C().top && Math.abs(S.z) <= MID) S.z = 0; if (view !== 'beam') { if (n === 2) setView('all'); else if (n > 2 && at()) setView('pt'); } if (n === 4) { tab = 'fine'; vis.mark = 1; } if (n === 2) tab = 'tube'; drawTop(); $('body').scrollTop = 0; }
+  stuck = 0; release('我先呼吸一下。'); S.step = n; if (n > 2 && !seeIR() && Math.abs(S.z) <= MID) S.z = 0; if (view !== 'beam') { if (n === 2) setView('all'); else if (n > 2 && at()) setView('pt'); } if (n === 4) { tab = 'fine'; vis.mark = 1; } if (n === 2) tab = 'tube'; drawTop(); $('body').scrollTop = 0; }
 /* 閉氣是曝光前最後一步：之後再調整姿勢或設備，或超過 HOLDS 秒，病人就恢復呼吸 */
 const HOLDS = 15; let heldAt = 0;
 function release(t) { if (S.hold) { S.early = 1; const a = `呼……${t}`; log.push([0, a]); say(`病人：「${a}」`); } S.hold = 0; S.ph = ''; }
@@ -591,7 +596,7 @@ const slN = k => k === 'toe' && S.out ? '小腿前後轉動' : k === 'toe' && S.
 const bt = a => `<div class="bt">${a.map(k => `<button data-a="${k}" id="a-${k}">${ACT[k][0]}</button>`).join('')}</div>`;
 const sl = a => a.map(k => `<div class="sl"><label for="s-${k}"><span id="n-${k}"></span><output id="o-${k}"></output></label><button data-d="${k}" data-s="-1" aria-label="減少">−</button><input type="range" id="s-${k}" min="${SL[k][1]}" max="${SL[k][2]}" step="${SL[k][3]}"><button data-d="${k}" data-s="1" aria-label="增加">＋</button></div>`).join('');
 const TABS = { 2: { tube: '管球', eq: '立架／床台' }, 4: { fine: '微調', exp: '照野', tube: '管球', eq: '立架／床台' } };
-$('body').innerHTML = `<div id="must" role="alert" hidden></div><div id="ptbar"><div id="stbox" hidden><p id="sttx">病人還沒繫防跌固定帶，站不穩時可能往後倒。</p>${bt(['strap'])}</div><div id="offbox" hidden><button id="offbt" data-leave="1"></button></div></div><p id="where" class="note"></p><div id="tabs" class="tabs" role="group" aria-label="設備"></div>
+$('body').innerHTML = `<div id="must" role="alert" hidden></div><div id="ptbar"><div id="stbox" hidden><p id="sttx">病人還沒繫防跌固定帶，站不穩時可能往後倒。</p>${bt(['strap'])}</div><div id="offbox" hidden><button id="offbt" data-leave="1"></button></div></div><p id="where" class="note"></p><p id="trayn" role="status" hidden></p><div id="tabs" class="tabs" role="group" aria-label="設備"></div>
 <section id="t-con"><h2>選擇劑量</h2><div class="pre">${Object.entries(PRE).map(([k, v]) => `<button data-pre="${k}">${v[0]}</button>`).join('')}</div><p class="note" id="prenote"></p></section><section id="t-pt"><div id="log" role="log" aria-label="對話紀錄"></div></section>
 <div id="lock" hidden><p id="locktx"></p><button data-st="2">回「設備」調整，或請病人先離開</button></div><section id="t-fine"><div id="fine"></div>${sl(['off'])}<p class="note" id="fnote"></p><div id="hp"><h2>用手協助病人調整</h2>${sl(['hd', 'ht', 'chin', 'obl', 'toe', 'kf', 'hrot'])}</div></section>
 <section id="t-tube"><div id="turnto"><h2>管球朝向</h2>${bt(['b90', 'b0'])}</div><h2>位置與角度</h2><div id="h-tube">${sl(['ang', 'x', 'y', 'z'])}</div><p class="note">管球打角度後，中心線落在片匣上的位置會跟著偏移，片匣要跟著調整。SID 沿中心線計算。</p></section>
@@ -719,7 +724,7 @@ function grade(s, c, ir, tb, h, inField, there, ps, seen) {   // 每一項的第
     a(g, g === 2 ? `下肢內轉適當（${s.toe}°）` : `下肢旋轉不對（目前${now}）`, g === 2 ? (c.id === 'pelvis' ? '股骨頸平行影像板，lesser trochanter 藏在骨幹後面。' : '') : `應該內轉約 ${c.id === 'knee' ? '3–5' : c.id === 'ankap' ? '5' : `${lo}–${hi}`}°。${s.toe < lo ? c.toeLo : c.toeHi}${q1(sq(c.toeQ))}`, 'rot', Math.max(lo - s.toe, s.toe - hi) <= 12 ? 4 : 3);
   }
   if (c.dors) a(s.dors ? 2 : 1, s.dors ? '腳板有勾起來' : '腳板沒有勾起來', s.dors ? '' : `Talus 會和跟骨重疊較多。${q1('腳板勾起來')}`);
-  if (c.st === 'table') { const w = !!c.top, free = /^knee/.test(c.id); if (!free) a(!!s.top === w ? 2 : 1, !!s.top === w ? '片匣位置適當' : w ? '片匣應放在床面上' : '片匣應放床下托盤', !!s.top === w ? '' : w ? '四肢末端較薄，直接放床面，不用濾線柵，影像較清楚、劑量也較低。' : '部位較厚，需要床下的濾線柵減少散射。', undefined, 2); }
+  if (c.st === 'table') { const w = !!c.top, free = /^knee/.test(c.id); if (w && !s.top) a(2, '片匣放在床下托盤，不扣分', TRAYTX, undefined, 2); else if (!free) a(!!s.top === w ? 2 : 1, !!s.top === w ? '片匣位置適當' : '片匣應放床下托盤', !!s.top === w ? '' : '部位較厚，需要床下的濾線柵減少散射。', undefined, 2); }
   sec = 5; if (c.breath) { const phOK = c.breath.includes(s.ph || 'hold'), ex = q1(c.breathQ);
   a(phOK && s.hold ? 2 : 0, phOK && s.hold ? '呼吸指令正確' : !s.hold && s.early ? '閉氣指令下得太早' : !s.hold && !s.ph ? '沒有下呼吸指令' : !s.hold ? '沒有請病人閉氣' : '呼吸指令不對', phOK && s.hold ? '' : s.early && !s.hold ? `病人在曝光前已經恢復呼吸，影像會模糊。擺位、微調和曝光條件都完成後，按曝光前最後才說。${ex}` : `應該${c.breathZh}。${s.hold ? '' : '沒有閉氣，影像會模糊。'}${ex}`, 'bre'); }
   if (c.id === 'cspine') a(s.sw ? 2 : 1, s.sw ? '有提醒不要吞口水' : '沒有提醒不要吞口水', s.sw ? '' : q1('先不要吞口水'));
@@ -842,6 +847,6 @@ function report(L, cvs, q) {
 $('ask').onsubmit = e => { e.preventDefault(); const v = $('cmd').value.trim(); if (!v) return; $('cmd').value = ''; talk(v); };
 $('fire').onclick = () => { if (busy) return; if (S.step < 5) { goStep(S.step + 1); draw(); return; } if (!S.pre) { stuck = 5; $('body').scrollTop = 0; draw(); return; } if (redoMsg()) { $('body').scrollTop = 0; draw(); $('cmd').focus(); return; } busy = 1; $('fire').textContent = '曝光中…'; setTimeout(() => { try { expose(); } finally { busy = 0; fireText(); } }, 60); };
 window.SIM = { set, locked, toStep, preOf, usePre, SK, lamp, cam, pt, inFieldOf, slab, goStep, lacks, score, startExam, startNext, idx, orbT, get Q1() { return Q1; }, get X() { return X; }, CASES, bopt, talk, toScr, V, get parts() { return { head, wallB, topG, trayG, mast, grip, col }; }, get S() { return S; }, start, draw, frame, setView, vis, hit, irOf, tubeOf, poseOf, toRoom };
-const boot = d => { if (d?.S?.v === 10) { S = { ...fresh(d.S.n), ...d.S }; X = d.X && !d.X.fin ? d.X : null; if (S.step > 5) { S.step = 5; if (X && X.res.length > X.i) { X.i++; if (X.i < X.q.length) S = XG().k ? carry(idx(XG().id)) : fresh(idx(XG().id)); else { X.i--; setTimeout(finish); } } } S.w = Math.min(IR, S.w); S.h = Math.min(IR, S.h); if (S.step > 2 && !C().top && Math.abs(S.z) > MID) S.step = 2; tab = d.tab; vis = d.vis; S.hold = 0; S.ph = ''; log = d.log || []; $('cmd').value = d.d || ''; } drawTop(); draw(); loop(); };
+const boot = d => { if (d?.S?.v === 10) { S = { ...fresh(d.S.n), ...d.S }; X = d.X && !d.X.fin ? d.X : null; if (S.step > 5) { S.step = 5; if (X && X.res.length > X.i) { X.i++; if (X.i < X.q.length) S = XG().k ? carry(idx(XG().id)) : fresh(idx(XG().id)); else { X.i--; setTimeout(finish); } } } S.w = Math.min(IR, S.w); S.h = Math.min(IR, S.h); if (S.step > 2 && !seeIR() && Math.abs(S.z) > MID) S.step = 2; tab = d.tab; vis = d.vis; S.hold = 0; S.ph = ''; log = d.log || []; $('cmd').value = d.d || ''; } drawTop(); draw(); loop(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }
