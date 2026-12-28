@@ -229,7 +229,9 @@ const HJ = [0, 3.6, 6.2], HA = [58, 78, 42];
 /* 把靜止姿勢的手搬到床面上；握拳時手指往掌側彎 */
 function handSkin(o) {
   const H = SKIN.hand; return p => {
-    const v = V.sub(p, H.org); let x = V.dot(v, H.r), y = V.dot(v, H.d), z = V.dot(v, H.t); const q = z - 8.7;
+    const v = V.sub(p, H.org); let x = V.dot(v, H.r), y = V.dot(v, H.d), z = V.dot(v, H.t);
+    { const K = o.hand.fist ? [-.171, 1, .137, -.195] : o.hand.rot > 20 ? [.035, 1.118, .341, .035] : [-.073, 1.116, -.259, .162], w = Math.max(0, Math.min(1, z / 3)), c = Math.cos(K[0] * w), n = Math.sin(K[0] * w), x1 = x * c - z * n, z1 = (x * n + z * c) * (1 + (K[1] - 1) * w); x = x1 + K[2] * w; z = z1; const t = Math.max(0, Math.min(1, (x - 3) / 1.5)) * w; if (t) { const a = K[3] * t, dx = x - 2.4, dz = z - 1.5; x = 2.4 + dx * Math.cos(a) + dz * Math.sin(a); z = 1.5 - dx * Math.sin(a) + dz * Math.cos(a); } }
+    const q = z - 8.7;
     if (q > 0 && x < 3.4) { if (o.hand.spread && !o.hand.fan) x += (x - .1) * q * .035; y += q * .1;
       if (o.hand.fist) { let Y = 0, Z = 0, t = 0, i = 0; for (; i < 3; i++) { t += HA[i] * D; if (i === 2 || q < HJ[i + 1]) break; Y -= Math.sin(t) * (HJ[i + 1] - HJ[i]); Z += Math.cos(t) * (HJ[i + 1] - HJ[i]); } const e = q - HJ[i]; const y0 = y; y = Y + y0 * Math.cos(t) - Math.sin(t) * e; z = 8.7 + Z + y0 * Math.sin(t) + Math.cos(t) * e; }
       else if (o.hand.fan) { const a = Math.max(0, Math.min(1, (x + 2.6) / 4.6)) * 48 * D, y0 = y; y = y0 * Math.cos(a) - q * Math.sin(a); z = 8.7 + q * Math.cos(a) + y0 * Math.sin(a); } }
@@ -254,8 +256,8 @@ const neckl = mesh(new T.TorusGeometry(9.6, .42, 8, 40), M('#d9a520', { metalnes
 const belt = new T.Group(); pt.add(belt); { const b = mesh(new T.CylinderGeometry(18.4, 18.6, 3.4, 40, 1, true), M('#5a3a26', { side: T.DoubleSide }), 0, 97, 0, belt); b.scale.set(1.06, 1, .82); b.position.z = .6; bx(5, 3.8, 1, neckl.material, 0, 97, 16, belt); bx(3, 5, .8, neckl.material, 10.5, 91, 14.2, belt); }
 // 體表標記
 const mkG = new T.Group(); pt.add(mkG);
-for (const [n, y, z] of [['T7', P.MARK.T7[1], 0], ['Iliac crest', 102, 0], ['C4', P.MARK.C4[1], -1]]) {
-  const c = document.createElement('canvas'); c.width = 160; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#143f3b'; g.fillRect(0, 0, 160, 64); g.fillStyle = '#fff'; g.font = (n.length > 3 ? '700 29px' : '700 40px') + ' "Noto Sans TC","Microsoft JhengHei",sans-serif'; g.textAlign = 'center'; g.fillText(n, 80, 47);
+for (const [n, y, z] of [['T7', P.MARK.T7[1], 0], ['Iliac crest', 102, 0], ['Symphysis', 88.3, 4], ['C4', P.MARK.C4[1], -1]]) {
+  const c = document.createElement('canvas'); c.width = 160; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#143f3b'; g.fillRect(0, 0, 160, 64); g.fillStyle = '#fff'; g.font = (n.length > 9 ? '700 24px' : n.length > 3 ? '700 29px' : '700 40px') + ' "Noto Sans TC","Microsoft JhengHei",sans-serif'; g.textAlign = 'center'; g.fillText(n, 80, 47);
   const sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), depthTest: false })); sp.scale.set(12, 4.8, 1); sp.position.set(-30, y, z); sp.renderOrder = 12; mkG.add(sp);
   const l = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(-24, y, z), new T.Vector3(24, y, z)]), new T.LineBasicMaterial({ color: '#0e3330', depthTest: false })); l.renderOrder = 11; mkG.add(l);
 }
@@ -289,11 +291,11 @@ function frame() {
   const hd = handOpt(s); palm.visible = !!hd; if (hd) { const f = (...p) => new T.Vector3(...P.handAt({ hand: hd }, p)), z = f(0, 0, 0); palm.matrix.makeBasis(f(1, 0, 0).sub(z), f(0, 1, 0).sub(z), f(0, 0, 1).sub(z)).setPosition(z); }
   headG.rotation.set(-J.c * D, J.y * D, J.t * D, 'YZX');
   poseSkin(S, S.arms === 'grip' ? ar[2] : 0);
-  neckl.visible = pend.visible = !!S.item && C().item === 'necklace'; belt.visible = !!S.item && C().item === 'belt'; mkG.visible = !X && !!vis.mark; glass.visible = !!S.item && C().item === 'glasses'; watch.visible = !!S.item && C().item === 'watch'; tgt.visible = !X && !!vis.mark && !!at(); if (tgt.visible) tgt.position.set(...toBody(pv, toRoom(ps, P.mark(C().cr, bopt(s)))));
+  neckl.visible = pend.visible = !!S.item && C().item === 'necklace'; belt.visible = !!S.item && C().item === 'belt'; mkG.visible = !X && !!vis.mark; for (const m of mkG.children) if (m.isSprite) m.position.x = view === 'beam' ? -17 : -30; glass.visible = !!S.item && C().item === 'glasses'; watch.visible = !!S.item && C().item === 'watch'; tgt.visible = !X && !!vis.mark && !!at(); if (tgt.visible) tgt.position.set(...toBody(pv, toRoom(ps, P.mark(C().cr, bopt(s)))));
   // 視角
   for (const n of ['th', 'ph', 'r']) orb[n] += (orbT[n] - orb[n]) * k; orb.c = lerp3(orb.c, orbT.c, k);
   const el = $('room'), W = el.clientWidth, Hh = el.clientHeight; if (R.W !== W || R.H !== Hh) { R.setSize(W, Hh, false); R.W = W; R.H = Hh; } cam.aspect = W / Hh;
-  if (view === 'beam') { cam.up.set(...tb.up); cam.position.set(...V.add(tb.o, V.mul(tb.d, 15))); cam.lookAt(...V.add(tb.o, V.mul(tb.d, 200))); cam.fov = C().head && S.step > 2 ? 24 : 40; head.visible = false; }
+  if (view === 'beam') { cam.up.set(...tb.up); cam.position.set(...tb.o); cam.lookAt(...V.add(tb.o, V.mul(tb.d, 200))); cam.fov = C().head && S.step > 2 ? 21 : 35; head.visible = false; }
   else { cam.up.set(0, 1, 0); const f = Math.max(1, 1.25 / cam.aspect), r = orb.r * f; cam.position.set(orb.c[0] + r * Math.sin(orb.ph) * Math.sin(orb.th), Math.max(6, orb.c[1] + r * Math.cos(orb.ph)), orb.c[2] + r * Math.sin(orb.ph) * Math.cos(orb.th)); cam.lookAt(...orb.c); cam.fov = 38; head.visible = true; }
   cam.updateProjectionMatrix(); R.render(sc, cam);
 }
@@ -755,7 +757,7 @@ function report(L, cvs, q) {
 }
 $('ask').onsubmit = e => { e.preventDefault(); const v = $('cmd').value.trim(); if (!v) return; $('cmd').value = ''; talk(v); };
 $('fire').onclick = () => { if (busy) return; if (S.step < 5) { goStep(S.step + 1); draw(); return; } busy = 1; $('fire').textContent = '曝光中…'; setTimeout(() => { try { expose(); } finally { busy = 0; fireText(); } }, 60); };
-window.SIM = { goStep, lacks, score, startExam, startNext, idx, orbT, get Q1() { return Q1; }, get X() { return X; }, CASES, bopt, talk, toScr, V, get parts() { return { head, wallB, topG, trayG, mast, grip, col }; }, get S() { return S; }, start, draw, frame, setView, vis, hit, irOf, tubeOf, poseOf, toRoom };
+window.SIM = { SK, lamp, cam, pt, inFieldOf, slab, goStep, lacks, score, startExam, startNext, idx, orbT, get Q1() { return Q1; }, get X() { return X; }, CASES, bopt, talk, toScr, V, get parts() { return { head, wallB, topG, trayG, mast, grip, col }; }, get S() { return S; }, start, draw, frame, setView, vis, hit, irOf, tubeOf, poseOf, toRoom };
 const boot = d => { if (d?.S?.v === 9) { S = { ...fresh(d.S.n), ...d.S }; X = d.X && !d.X.fin ? d.X : null; if (S.step > 5) { S.step = 5; if (X && X.res.length > X.i) { X.i++; if (X.i < X.q.length) S = XG().k ? carry(idx(XG().id)) : fresh(idx(XG().id)); else { X.i--; setTimeout(finish); } } } S.w = Math.min(IR, S.w); S.h = Math.min(IR, S.h); tab = d.tab; vis = d.vis; S.hold = 0; S.ph = ''; log = d.log || []; $('cmd').value = d.d || ''; } drawTop(); draw(); loop(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }
