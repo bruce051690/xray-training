@@ -313,8 +313,8 @@ function frame() {
 }
 const loop = () => { frame(); if (!window.HOLD) requestAnimationFrame(loop); };
 
-const axOf = n => n === 'mast' && lockK('x') ? { y: [0, 1, 0] } : Object.fromEntries(Object.entries(DRAG[n].ax).filter(([k]) => !lockK(k)));
-const dragTxt = n => !locked() || !/tube|mast|aim/.test(n) ? DRAG[n].t : n === 'aim' ? S.base ? '拖動畫面：上下移動管球，左右移動病人' : '拖動畫面：管球沿床的長軸移動' : S.base ? '管球：只能上下拖，左右已鎖定' : n === 'tube' ? '管球：沿床的長軸和上下拖，橫向已鎖定' : '立柱與橫臂：只能沿床的長軸拖，橫向已鎖定';
+const axOf = n => Object.fromEntries(Object.entries(DRAG[n].ax).filter(([k]) => !lockK(k)));
+const dragTxt = n => !locked() || !/tube|mast|aim/.test(n) ? DRAG[n].t : n === 'aim' ? S.base ? '拖動畫面：上下移動管球，左右移動病人' : '拖動畫面：管球沿床的長軸移動' : S.base ? n === 'tube' ? '管球：拖動改變 SID 和高度，左右已鎖定' : '立柱與橫臂：拖動改變 SID，左右已鎖定' : n === 'tube' ? '管球：沿床的長軸和上下拖，橫向已鎖定' : '立柱與橫臂：只能沿床的長軸拖，橫向已鎖定';
 /* ---------- 直接拖動機器：把滑鼠位移換算成機器沿各軸的公分數 ---------- */
 const DRAG = {
   tube: { t: '管球：左右拖改變前後，上下拖改變高度', ax: { x: [1, 0, 0], y: [0, 1, 0] } }, mast: { t: '立柱與橫臂：在水平面移動管球', ax: { x: [1, 0, 0], z: [0, 0, 1] } }, turn: { t: '準直儀：拖動改變管球角度', ax: { ang: null } },
@@ -475,15 +475,15 @@ function hear(raw) {
   return out.length ? out.join('') : '不好意思，我聽不太懂，可以再說清楚一點嗎？';
 }
 /* 流程分六步，順序依科內實務；畫面只說現在在哪一步，該說什麼由學生自己想 */
-const STEPS = [, ['確認', '病人剛走進 X 光室，你手上有檢查單。'], ['設備', '病人先在旁邊等。直接拖動機器，把管球左右對到立架中央，SID 調好；高度等病人站好再微調。'], ['擺位', '請病人到正確的位置，擺好姿勢。'], ['微調', ''], ['曝光', '你已回到操作室，門已關上，可以用對講機跟病人說話。'], ['QC', '看片並完成 QC，再上傳 PACS。']];
+const STEPS = [, ['確認', '病人剛走進 X 光室，你手上有檢查單。'], ['設備', '病人先在旁邊等。直接拖動機器，把管球左右對到立架中央，並拉遠留空間讓病人站。高度和 SID 等病人站好再微調。'], ['擺位', '請病人到正確的位置，擺好姿勢。'], ['微調', ''], ['曝光', '你已回到操作室，門已關上，可以用對講機跟病人說話。'], ['QC', '看片並完成 QC，再上傳 PACS。']];
 const talk4 = () => S.step === 4 && C().id === 'chest';   // Chest 在微調時還要請病人抬下巴
-/* 微調時病人擋住片匣，看不到管球中心有沒有跑掉，所以鎖住管球：站姿只能上下，躺姿只能沿床的長軸和調高度。
+/* 微調時病人擋住片匣，看不到管球中心有沒有跑掉，所以鎖住管球的左右；高度、SID 和床的長軸方向仍可調。
    片匣放在床面上的四肢檢查看得到片匣的十字，不鎖 */
 const locked = () => S.step === 4 && !C().top;
-const lockK = k => locked() && (k === 'z' || k === 'x' && S.base === 90);
-const lockTxt = () => S.base ? '管球只能上下移動，左右已鎖定，因為病人擋住片匣，看不到中心。左右偏了請移動病人。' : '管球左右已鎖定，因為病人擋住片匣，看不到中心。左右偏了請移動床面。';
+const lockK = k => locked() && k === 'z';
+const lockTxt = () => S.base ? '管球左右已鎖定，因為病人擋住片匣，看不到中心。左右偏了請移動病人。' : '管球左右已鎖定，因為病人擋住片匣，看不到中心。左右偏了請移動床面。';
 const lies = c => c.st === 'table' && !c.hand && !/^ank/.test(c.id);   // 病人要整個躺到床上的檢查
-const fineTxt = () => talk4() ? '先調立架高度和管球高度。調好後，可以在下面請病人配合調整姿勢，再調整照野。' : S.base ? '拖動機器或用滑桿微調立架高度和管球高度，再調整照野。' : '先調床台高度，再移動床面讓部位對到中心線，然後把管球降到正確的 SID，最後調整照野。';
+const fineTxt = () => talk4() ? '先調立架高度、管球高度和 SID。調好後，可以在下面請病人配合調整姿勢，再調整照野。' : S.base ? '拖動機器或用滑桿微調立架高度、管球高度和 SID，再調整照野。' : '先調床台高度，再移動床面讓部位對到中心線，然後把管球降到正確的 SID，最後調整照野。';
 /* 依序放行：這一步沒做好就留在原地並列出缺的項目，每項第一次輕微扣分，同一項不重複扣 */
 const MID = 2;   // 設備步驟管球左右的容許誤差（cm），放行後自動歸中
 let stuck = 0; const PTS = { bad: 8, fix: 2, redo: 5, miss: 3, small: 1, cap: 6 };
@@ -499,8 +499,9 @@ function lacks(n) {
       if (lies(c) && h.k < 110) L.push([1, '管球太低，要先拉高', '病人躺上去時頭可能會撞到管球。SID 等微調時再調。']);
       return L;
     }
-    if (!h || Math.abs(h.k - c.sid[0]) > 20) L.push([0, '管球距離差太多', `SID 先調到 ${c.sid[0]} cm 附近，${h ? `目前 ${h.k.toFixed(0)} cm` : '目前沒有對著片匣'}。`]);
-    else if (Math.abs(h.k - c.sid[0]) > c.sid[1]) L.push([1, 'SID 還沒調好', `要 ${c.sid[0]} cm，目前 ${h.k.toFixed(0)} cm。微調時管球的遠近會鎖住，要在這裡先調好。`]);
+    // 立架：先把管球拉遠留空間讓病人站，SID 等微調時才調
+    if (!h) return [[0, '管球沒有對著片匣', '調整立架或管球的高度，先對到大概的位置。']];
+    if (h.k < 110) L.push([1, '管球太近，要先拉遠', '留空間讓病人站，避免撞到。SID 等微調時再調。']);
     if (h && Math.abs(h.p[2]) > MID) L.push([1, '管球左右沒有對到立架中央', '管球橫向歸 0，紅線要對到立架外框的中心刻度。微調時左右會鎖住，要在這裡先對好。']);
     if (h && V.len(V.sub(h.p, ir.c)) > 30) L.push([0, '管球沒有對著片匣', wall ? '調整立架或管球的高度，先對到大概的位置。' : '移動片匣或管球，先對到大概的位置。']);
     return L;
@@ -566,9 +567,9 @@ const row = k => $('s-' + k).closest('.sl');
 function layout() {
   const c = C(), sh = { off: locked() && S.base === 90, hd: c.head, ht: c.head, chin: c.head, obl: c.obl && S.near, toe: c.toe && /sup|long/.test(S.where) || S.where === 't-lat' || S.out, kf: S.where === 't-lat', hrot: c.hr && S.hs }; for (const x in sh) row(x).hidden = !sh[x]; $('hp').hidden = !at() || !Object.values(sh).some(Boolean); row('cz').hidden = !S.top; for (const x of ['x', 'z']) row(x).hidden = lockK(x); $('turnto').hidden = locked(); $('lock').hidden = !locked() || tab === 'exp'; $('lock').textContent = locked() ? lockTxt() : '';
   const k = S.step === 4 ? 'f' + S.base : 'home'; if (k === lay) return; lay = k; for (const h in HOME) HOME[h].forEach(x => $(h).append(row(x)));
-  if (S.step === 4) (S.base ? ['wh', 'y'] : ['tx', 'tz']).forEach(x => $('fine').append(row(x)));
+  if (S.step === 4) (S.base ? ['wh', 'y', 'x'] : ['tx', 'tz']).forEach(x => $('fine').append(row(x)));
   for (const h in HOME) $(h).previousElementSibling.hidden = !$(h).children.length;
-  $('fnote').textContent = S.base ? '立架和管球要一起對到同一個高度。' : S.top ? '床面帶著病人和床面上的片匣移動，管球不動。' : '床面帶著病人移動，管球和床下片匣不動。';
+  $('fnote').textContent = S.base ? '立架和管球要一起對到同一個高度，再把管球推到正確的 SID。' : S.top ? '床面帶著病人和床面上的片匣移動，管球不動。' : '床面帶著病人移動，管球和床下片匣不動。';
 }
 let quitting = 0;
 function drawMode() {
@@ -610,9 +611,8 @@ document.addEventListener('click', e => {
   else if (d.next) { $('dlg').close(); start(ORDER[(ORDER.indexOf(S.n) + 1) % ORDER.length]); return; } else if (d.back) { $('dlg').close(); goStep(+d.back); } else if (d.go) { $('dlg').close(); start(+d.go); return; } else return; draw();
 });
 $('rep').addEventListener('submit', e => { e.preventDefault(); const v = $('qtxt').value.trim(); if (!v || !Q1) return; const w = Q1.wait, y = $('rep').scrollTop; qTalk(v); drawQC(); $('rep').scrollTop = w ? 0 : y; $('qtxt').focus({ preventScroll: true }); });
-function set(k, v) { if (lockK(k)) return; const hk = k === 'ang' && lockK('x') && hit(tubeOf(S).o, tubeOf(S).d, irOf(S)); if (k === 'w' || k === 'h') { S.fld = 1; } if (S.hold) release('我先呼吸一下。'); const was = S[k]; S[k] = Math.min(SL[k][2], Math.max(SL[k][1], v));
+function set(k, v) { if (lockK(k)) return; if (k === 'w' || k === 'h') { S.fld = 1; } if (S.hold) release('我先呼吸一下。'); const was = S[k]; S[k] = Math.min(SL[k][2], Math.max(SL[k][1], v));
   if (S.top) { if (k === 'tx') S.tray += S.tx - was; if (k === 'tz') S.cz += S.tz - was; }   // 放在床板上的片匣跟著床板走；床下片匣固定在床台
-  if (hk) S.x = irOf(S).c[0] + hk.k * Math.cos(S.ang * D);   // 站姿微調時遠近鎖住，打角度後 SID 維持不變
   if (k === 'obl') S.yaw = -S.near * S.obl; draw(); }
 $('mode').addEventListener('change', e => { if (e.target.id === 'pick') start(+e.target.value); });
 $('body').addEventListener('input', e => { const k = e.target.id.slice(2); if (SL[k]) set(k, +e.target.value); });
@@ -728,7 +728,7 @@ function paint(o) {
   x.fillStyle = '#fff'; x.font = '700 34px Arial'; const rt = o.side && !C().sided; x.textAlign = rt ? 'right' : 'left'; x.fillText(letter(o), rt ? w - 12 : 12, 42);
 }
 /* QC 影像：逐項判讀、修正標示，全部判讀完才能上傳 PACS 或退片重照 */
-const QC = { lr: ['Side marker', '左右標示和解剖一致嗎'], cov: ['Coverage', '該照的範圍都在嗎'], rot: ['Rotation', '身體有沒有轉'], ang: ['Angulation', '管球角度是否適當'], bre: ['Respiration／motion', '呼吸時機、有沒有模糊'], exp: ['Exposure', 'DI 與雜訊'], art: ['Artifact', '有沒有異物'] };
+const QC = { cov: ['Coverage', '該照的範圍都在嗎'], rot: ['Rotation', '身體有沒有轉'], ang: ['Angulation', '管球角度是否適當'], bre: ['Respiration／motion', '呼吸時機、有沒有模糊'], exp: ['Exposure', 'DI 與雜訊'], art: ['Artifact', '有沒有異物'] };
 let Q1 = null, again = null, seenU = [0, 0, 1];
 const faceRight = () => { const c = C(); if (!c.any) return false; const p = poseOf(S), z = c.head ? P.headRot([0, 0, 1], { hy: S.hb + S.hd }) : [0, 0, 1]; return V.dot(V.add(V.add(V.mul(p.x, z[0]), V.mul(p.y, z[1])), V.mul(p.z, z[2])), seenU) > 0; };
 function openQC(L, raw, lr) { S.step = 6; Q1 = { L, raw, lr, flip: faceRight(), side: lr === 'side', log: [], txt: '', wait: S.held ? 1 : 0, cv: document.createElement('canvas'), my: {}, rec: 0, msg: '' }; paint(Q1); $('film').replaceChildren(Q1.wait ? Object.assign(document.createElement('p'), { textContent: '影像處理中' }) : Q1.cv); drawQC(); $('dlg').showModal(); $('rep').focus({ preventScroll: true }); $('rep').scrollTop = 0; draw(); }
@@ -748,8 +748,8 @@ function drawQC() {
   if (Q1.wait) { drawWait(); return; }
   const o = Q1, c = C(), b = (k, v, t) => `<button data-q="${k}" data-y="${v}" aria-pressed="${o.my[k] === v}">${t}</button>`;
   $('rep').innerHTML = `<h2>QC 影像</h2><p class="note">${cname()}，第 ${S.shots} 次曝光。系統已自動翻轉影像並標上 ${C().sided ? '左右' : 'R'}。${o.L.DI === undefined ? '' : `DI ${o.L.DI > .05 ? '+' : ''}${(Math.round(o.L.DI * 10) / 10 || 0).toFixed(1)}。`}逐項判讀後，再決定上傳或重照。</p>
-${Object.entries(QC).map(([k, v]) => `<div class="q${k === 'lr' ? ' q3' : ''}"><span>${v[0]}<small>${v[1]}</small></span>${k === 'lr' ? b(k, 'ok', '一致') + b(k, 'bad', '不一致') + b(k, 'un', '無法確定') : b(k, 'ok', '合格') + b(k, 'bad', '不合格')}</div>`).join('')}
-<h2 class="sub">修正標示</h2><div class="bt">${c.sided ? `<button data-fix="side">把標示改成 ${letter({ side: !o.side })}</button>` : '<button data-fix="side">把 R 移到另一側</button>'}<button data-fix="rec">${c.sided ? '查看檢查設定' : '查看投照方向設定'}</button></div>${o.rec ? `<p class="recd">${recText(o)}</p>` : ''}
+${Object.entries(QC).map(([k, v]) => `<div class="q"><span>${v[0]}<small>${v[1]}</small></span>${b(k, 'ok', '合格') + b(k, 'bad', '不合格')}</div>`).join('')}
+<h2 class="sub">Side marker</h2><p class="note">以上傳時的標示評分。</p><div class="bt">${c.sided ? `<button data-fix="side">把標示改成 ${letter({ side: !o.side })}</button>` : '<button data-fix="side">把 R 移到另一側</button>'}<button data-fix="rec">${c.sided ? '查看檢查設定' : '查看投照方向設定'}</button></div>${o.rec ? `<p class="recd">${recText(o)}</p>` : ''}
 <h2 class="sub">有疑問時再確認</h2>${chat(o)}<div class="bt"><button data-ask="doc">詢問醫師</button><button data-ask="old">查詢舊片</button></div>
 <p class="qmsg" role="alert">${o.msg}</p><div class="bt"><button data-end="up" class="pri">上傳 PACS</button><button data-end="re">不合格，要重照</button></div>`;
 }
@@ -758,21 +758,18 @@ const recText = o => C().fix ? `病人${LR(S.side)}側貼板，應標 ${S.side >
 function endQC(up) {
   const o = Q1, n = Object.keys(QC).filter(k => !o.my[k]).length; if (n) { o.msg = `還有 ${n} 項沒有判讀，完成 QC 才能${up ? '上傳' : '決定重照'}。`; const y = $('rep').scrollTop; drawQC(); $('rep').scrollTop = y; return; }
   const c = C(), L = o.L, tru = {}; L.forEach(l => { if (l[3]) tru[l[3]] = Math.min(tru[l[3]] ?? 2, l[0]); });
-  const need = Object.values(tru).some(g => g === 0), H = [], lrOK = c.side || c.sided ? (o.lr === 'ok' ? 'ok' : 'bad') : 'un'; let wrong = 0;
-  for (const k in QC) if (k !== 'lr') { const g = tru[k] ?? (L.part ? 1 : 2), m = o.my[k]; if ((g === 0 && m === 'ok') || (g === 2 && m === 'bad' && !(k === 'art' && S.trap && S.trap !== 'dextro'))) { wrong++; H.push([1, `${QC[k][0]} 判讀錯誤`, g === 0 ? `你判合格，但${L.filter(l => l[3] === k && l[0] === 0).map(l => l[1]).join('、')}。` : '你判不合格，但這一項沒有問題。']); } }
+  const need = Object.values(tru).some(g => g === 0), H = []; let wrong = 0;
+  for (const k in QC) { const g = tru[k] ?? (L.part ? 1 : 2), m = o.my[k]; if ((g === 0 && m === 'ok') || (g === 2 && m === 'bad' && !(k === 'art' && S.trap && S.trap !== 'dextro'))) { wrong++; H.push([1, `${QC[k][0]} 判讀錯誤`, g === 0 ? `你判合格，但${L.filter(l => l[3] === k && l[0] === 0).map(l => l[1]).join('、')}。` : '你判不合格，但這一項沒有問題。']); } }
   const fact = c.any ? `病人${LR(S.side)}側貼板，${o.lr === 'ok' ? '標示也正確' : `系統卻標成 ${S.side > 0 ? 'R' : 'L'}`}。` : c.sided ? o.lr === 'ok' ? `檢查單是${LR(S.side)}側，標示也正確。` : `檢查單是${LR(S.side)}側，系統卻標成 ${S.side > 0 ? 'R' : 'L'}。` : { ok: '自動標示是對的。', side: 'R 印到病人左側了。' }[o.lr], clue = c.fix ? `Lateral 標示貼板的那一側，這張是${LR(S.side)}側貼板，所以標 ${S.side > 0 ? 'L' : 'R'}。` : c.sided ? '四肢和肩部只照一側，要拿標示和檢查單、實際照的那一側核對。' : S.trap === 'dextro' ? TRAP.dextro.why : c.clue, rare = c.id === 'chest' && S.trap !== 'dextro' ? '少數病人內臟左右相反，和標示不符時要先核對，不要直接改。' : '';
-  // 先修正標示再判讀的，以修正後的狀態算；左右對稱的檢查，查過投照方向後可以直接判一致或不一致
-  const now = o.side ? 'bad' : 'ok', lrHit = o.my.lr === lrOK || o.my.lr === now && now === 'ok' && o.lr !== 'ok' && lrOK !== 'un' || lrOK === 'un' && o.rec && (o.my.lr === now || o.my.lr === (o.lr === 'ok' ? 'ok' : 'bad'));
-  if (!lrHit) { wrong++; H.push([1, 'Side marker 判讀錯誤', fact + clue + rare]); } else H.push([2, 'Side marker 判讀正確', (c.side || c.sided ? fact : '') + clue + rare]);
   const same = !o.side; let head, sub;
   if (S.held) H.push(S.freed ? [2, '曝光後有請病人恢復呼吸'] : [1, '沒有請病人恢復呼吸', '曝光結束要馬上告訴病人可以呼吸。可以說：「好了，可以呼吸了」']);
   if (S.trap) { const T = TRAP[S.trap]; H.push(S.src || S.asked && S.know ? [2, `有確認病人是${T.n}`, T.why] : S.asked ? [1, `病人不知道自己有${T.n}`, `病人說不清楚時，要再詢問醫師或查舊片。${T.why}`] : [1, `沒有確認影像上的${T.n}`, `看到不尋常的地方，先問病人知不知道，不知道就詢問醫師或查舊片。${T.why}`]); }
   if (up) {
-    if (!same) H.unshift([0, '左右標錯的影像已上傳 PACS', `${fact}上傳前要先修正，否則醫師可能看錯邊。`]);
-    else if (o.lr !== 'ok') H.unshift([2, '上傳前已修正左右標示']);
-    if (!c.side && !c.sided && !o.rec) H.push([1, '沒有回頭核對投照方向', '左右看不出來時，要先查看投照方向設定再上傳。']);
+    // Side marker 不在 QC 逐項判讀，只看上傳當下標示在不在正確的一側
+    if (!same) H.unshift([0, 'Side marker 標錯邊就上傳了', `${o.lr === 'ok' ? `${fact}上傳前卻被改到另一側。` : `${fact}上傳前沒有改過來。`}${clue}${rare}標錯邊，醫師可能看錯側。`]);
+    else H.unshift([2, o.lr === 'ok' ? 'Side marker 正確' : 'Side marker 標錯，上傳前已修正', (c.side || c.sided ? fact : '') + clue + rare]);
     if (need) H.unshift([0, '不合格的影像上傳到 PACS 了', '有項目不合格，應該退片重照。']);
-    head = need ? '這張不該上傳' : !same ? '左右標錯了' : '已上傳 PACS'; sub = need || !same ? '上傳後才發現的錯誤，要依科內規定處理。' : wrong ? '決定正確，但有幾項判讀要再練習。' : 'QC 判讀和決定都正確。';
+    head = need ? '這張不該上傳' : !same ? '已上傳 PACS，但左右標錯了' : '已上傳 PACS'; sub = need || !same ? '上傳後才發現的錯誤，要依科內規定處理。' : wrong ? '決定正確，但有幾項判讀要再練習。' : 'QC 判讀和決定都正確。';
   } else {
     if (!need) H.unshift([0, '不需要重照', o.lr !== 'ok' ? '左右標錯在系統裡修正就好，重照會讓病人多一次劑量。' : '這張影像可以接受，重照會讓病人多一次劑量。']);
     head = need ? '退片正確，準備重照' : '這張其實可以上傳'; sub = need ? '找出原因，修正後再照一次。' : '';
@@ -780,7 +777,7 @@ function endQC(up) {
   if (need && c.breath && (tru.bre === 0 || X)) S.redo = S.redoSaid ? 2 : 1;   // 考試不透露是不是呼吸的問題，有呼吸指令的檢查重照都要說明
   if (X && !up) { S.extra += need ? 0 : 1; Q1 = null; $('dlg').close(); examNote('已退片', '你決定重照。先想清楚原因，再選擇要回到哪一步。', o.cv, 0); return; }
   H.unshift([wrong ? 1 : 2, `QC 判讀 ${Object.keys(QC).length} 項，對 ${Object.keys(QC).length - wrong} 項`]); Q1 = null; $('dlg').close();
-  if (X) { if (S.extra) H.push([0, `不需要的重照 ${S.extra} 次`, '影像可以接受卻重照，病人多受了劑量。']); X.res.push(score(L, H)); examNote(`${xpos()}完成`, `影像已上傳 PACS。${XG().k + 1 < XG().n ? '同一位病人還要照下一張，身分和檢查單不用重新核對。' : ''}成績和檢討會在 7 題都做完後一起顯示。`, o.cv, 1); return; } report(L, o.cv, { head, sub, H, need, done: up && !need && same, again: !need && !(up && same) ? o : null, al: up ? '回到 QC 修正標示' : '回到 QC 上傳' });
+  if (X) { if (S.extra) H.push([0, `不需要的重照 ${S.extra} 次`, '影像可以接受卻重照，病人多受了劑量。']); X.res.push(score(L, H)); examNote(`${xpos()}完成`, `影像已上傳 PACS。${XG().k + 1 < XG().n ? '同一位病人還要照下一張，身分和檢查單不用重新核對。' : ''}成績和檢討會在 7 題都做完後一起顯示。`, o.cv, 1); return; } report(L, o.cv, { head, sub, H, need, done: up && !need, again: !need && !up ? o : null, al: '回到 QC 上傳' });
 }
 $('dlg').addEventListener('cancel', e => e.preventDefault());
 const li = A => A.map(l => `<li><b class="${'bwg'[l[0]]}">${['要修正', '可改善', '正確'][l[0]]}</b><div><p>${l[1]}</p>${l[2] ? `<small>${l[2]}</small>` : ''}</div></li>`).join('');
