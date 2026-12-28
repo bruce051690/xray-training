@@ -8,7 +8,7 @@ const GLS = { item: 'glasses', itemZh: '眼鏡', itemRe: /眼鏡|假牙|髮夾|�
 const SYM = '頭部左右接近對稱，光看影像分不出來。要回頭核對病人的擺位方向，和系統裡的影像方向設定。';
 const HND = { item: 'watch', itemZh: '手錶和戒指', itemRe: /手錶|戒指|手環|飾品|金屬/, st: 'table', face: ['sit'], posQ: '請坐在床邊，{側}手放到床上', hand: 1, top: 1, sid: [100, 5], ang: [0, 0] };
 const CASES = [
-  { id: 'chest', name: 'Chest PA', proj: 'PA', posQ: '請站到架子前，面向板子，胸口貼上去', armQ: '雙手握住兩側的握把', breathQ: '吸一大口氣，憋住', itemRe: /項鍊|飾品|金屬|首飾|脖子|換.{0,4}衣/, part: 'Chest', zh: '立位', ref: { kvp: 120, mas: 2, sid: 180 }, who: '陳志明', sex: '男', dob: [1981, 3, 14], item: 'necklace', itemZh: '項鍊', lay: '胸部', side: 1, clue: '心尖、主動脈弓和胃泡都在病人左側，右側橫膈通常比較高。', ask: /胸|肺/,
+  { id: 'chest', name: 'Chest PA', proj: 'PA', posQ: '請站到架子前，面向板子，胸口貼上去', armQ: '雙手往前伸，握住板子後面的握把', breathQ: '吸一大口氣，憋住', itemRe: /項鍊|飾品|金屬|首飾|脖子|換.{0,4}衣/, part: 'Chest', zh: '立位', ref: { kvp: 120, mas: 2, sid: 180 }, who: '陳志明', sex: '男', dob: [1981, 3, 14], item: 'necklace', itemZh: '項鍊', lay: '胸部', side: 1, clue: '心尖、主動脈弓和胃泡都在病人左側，右側橫膈通常比較高。', ask: /胸|肺/,
     st: 'wall', face: ['front'], arms: ['grip', 'hips'], chin: 1, breath: ['in'], breathZh: '深吸氣後閉氣',
     cr: 'T7', crZh: 'T7（約肩胛骨下角）', sid: [180, 8], ang: [0, 0], need: ['apexL', 'apexR', 'cpL', 'cpR'], needZh: '肺尖到兩側肋膈角' },
   { id: 'kub', name: 'KUB', proj: 'AP', posQ: '請躺到床上，臉朝上', armQ: '手放在身體兩側', breathQ: '吸氣，吐氣，憋住不要呼吸', itemRe: /皮帶|口袋|鑰匙|金屬|換.{0,4}(衣|褲)|脫.{0,3}褲/, part: 'Abdomen', zh: '仰臥', ref: { kvp: 80, mas: 20, sid: 100 }, who: '林美玲', sex: '女', dob: [1994, 7, 22], f: 1, lay: '肚子', side: 1, clue: '肝臟在病人右側，胃泡在左側，右腎通常比左腎低。', ask: /肚|腹|腰|腎|KUB/i, item: 'belt', itemZh: '皮帶與口袋裡的鑰匙',
@@ -77,7 +77,7 @@ const PARK = { wall: { x: 30, y: 140, z: 0 }, table: { x: 95, y: 170, z: 0 } };
 const fresh = n => {
   const r = (a, b) => Math.round(a + Math.random() * (b - a));
   const c = CASES[n], sg = Math.random() < .5 ? 1 : -1;
-  return { n, v: 10, pre: '', trap: trapOf(n), know: Math.random() < .5 ? 1 : 0, asked: 0, src: 0, ded: {}, nod: 0, hb: 0, hd: c.head ? (r(0, 1) ? 1 : -1) * r(5, 9) : 0, ht: c.head ? (r(0, 1) ? 1 : -1) * r(4, 7) : 0, step: 1, idLate: 0, shots: 0, extra: 0, redo: 0, redoSaid: 0, side: c.sided && !c.fix ? sg : 1, dn: 0, out: 0, fist: 0, ask: 0, kf: 0, shr: c.shr ? 1 : 0, near: 0, obl: 0, toe: c.toe ? r(-20, -12) : 0, dors: 0, hum: 0, hs: 0, hrot: c.hr === 45 ? 15 : 45, spread: 0, top: 0, cz: 0, scale: (/kub|abdst/.test(c.id) ? r(92, 98) : r(94, 104)) / 100, fld: 0, idN: 0, idB: 0, part: 0, partLate: 0, preg: 0, fwd: 0, ph: '', hold: 0, early: 0, sw: 0, item: c.item ? 1 : 0, where: 'away', yaw: r(0, 1) ? 9 : -9, off: r(0, 1) ? 4 : -4,
+  return { n, v: 10, pre: '', trap: trapOf(n), know: Math.random() < .5 ? 1 : 0, asked: 0, src: 0, ded: {}, nod: 0, hb: 0, hd: c.head ? (r(0, 1) ? 1 : -1) * r(5, 9) : 0, ht: c.head ? (r(0, 1) ? 1 : -1) * r(4, 7) : 0, step: 1, idLate: 0, shots: 0, extra: 0, redo: 0, redoSaid: 0, strap: 0, side: c.sided && !c.fix ? sg : 1, dn: 0, out: 0, fist: 0, ask: 0, kf: 0, shr: c.shr ? 1 : 0, near: 0, obl: 0, toe: c.toe ? r(-20, -12) : 0, dors: 0, hum: 0, hs: 0, hrot: c.hr === 45 ? 15 : 45, spread: 0, top: 0, cz: 0, scale: (/kub|abdst/.test(c.id) ? r(92, 98) : r(94, 104)) / 100, fld: 0, idN: 0, idB: 0, part: 0, partLate: 0, preg: 0, fwd: 0, ph: '', hold: 0, early: 0, sw: 0, item: c.item ? 1 : 0, where: 'away', yaw: r(0, 1) ? 9 : -9, off: r(0, 1) ? 4 : -4,
     arms: 'side', chin: c.head ? r(8, 13) : 0, legs: 'flat', base: 0, ang: 0, x: 150, y: 185, z: r(3, 8), w: 20, h: 20, kvp: 65, mi: 10,
     th: 68, tx: 0, tz: 0, tray: 125, wh: 105 };
 };
@@ -131,8 +131,8 @@ bx(480, 12, 5, M('#5b8b7f'), 45, 6, -170).castShadow = false;
 bx(90, 66, 2, M('#8fc4d0', { roughness: .2 }), 205, 145, -169); bx(98, 74, 1, mGrey, 205, 145, -170);
 // 立式攝影架
 bx(12, 210, 16, mGrey, -180, 105, 0); bx(44, 4, 60, mDark, -170, 2, 0);
-const wallB = new T.Group(); sc.add(wallB); bx(16, 54, 54, mWhite, -160.5, 0, 0, wallB); bx(1, 47, 47, mPanel, -152, 0, 0, wallB); bx(.4, 47, .7, mWhite, -151.4, 0, 0, wallB); bx(.4, .7, 47, mWhite, -151.4, 0, 0, wallB);
-for (const s of [1, -1]) { bx(12, 2, 5, mGrey, -152, -2, s * 29, wallB); bx(12, 2, 5, mGrey, -152, -18, s * 29, wallB); mesh(new T.CylinderGeometry(1.6, 1.6, 18, 16), mAcc, -146, -10, s * 31, wallB); }
+const STY = -21, wallB = new T.Group(); sc.add(wallB); bx(16, 54, 54, mWhite, -160.5, 0, 0, wallB); bx(1, 47, 47, mPanel, -152, 0, 0, wallB); bx(.4, 47, .7, mWhite, -151.4, 0, 0, wallB); bx(.4, .7, 47, mWhite, -151.4, 0, 0, wallB);
+for (const s of [1, -1]) { for (const y of [-1, -19]) { bx(6, 2, 2, mGrey, -171, y, s * 24, wallB); bx(2, 2, 8, mGrey, -173, y, s * 28, wallB); } mesh(new T.CylinderGeometry(1.6, 1.6, 20, 16), mAcc, -173, -10, s * 32, wallB); bx(3, 6, 2, mDark, -156, STY, s * 28, wallB); }
 // 床台：床面浮動，片匣托盤在床面下沿長軸移動
 const base = new T.Group(), topG = new T.Group(), trayG = new T.Group(); sc.add(base, topG, trayG);
 bx(120, 40, 46, mWhite, 110, 20, 0); const col = bx(100, 40, 40, mGrey, 110, 40, 0);
@@ -298,11 +298,11 @@ function frame() {
   // 病人
   const ps = poseOf(s), pv = poseVis(s), q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(...pv.x), new T.Vector3(...pv.y), new T.Vector3(...pv.z))), o = new T.Vector3(...pv.o);
   if (!Q) Q = { q, o }; else { Q.q.slerp(q, k * .7); Q.o.lerp(o, k * .7); } pt.matrix.compose(Q.o, Q.q, new T.Vector3(ps.k, ps.k, ps.k)); pt.matrixWorldNeedsUpdate = true;
-  const ar = [...P.ARMS[S.arms]]; if (S.arms === 'grip') { const g = toBody(ps, [-146, s.wh - 10, 31]); ar[2] = [Math.abs(g[0]) + .5, Math.max(88, Math.min(150, g[1])) - 1, g[2] - 3.5]; }
+  const ar = [...P.ARMS[S.arms]]; if (S.arms === 'grip') { const g = toBody(ps, [-173, s.wh - 10, 32]); ar[2] = [Math.abs(g[0]) + .5, Math.max(88, Math.min(150, g[1])) - 1, g[2] - 9]; }
   J = J ? { c: J.c + (S.chin - J.c) * k, y: J.y + (S.hb + S.hd - J.y) * k, t: J.t + (S.ht - J.t) * k } : { c: S.chin, y: S.hb + S.hd, t: S.ht };
   const hd = handOpt(s); palm.visible = !!hd; if (hd) { const f = (...p) => new T.Vector3(...P.handAt({ hand: hd }, p)), z = f(0, 0, 0); palm.matrix.makeBasis(f(1, 0, 0).sub(z), f(0, 1, 0).sub(z), f(0, 0, 1).sub(z)).setPosition(z); }
   headG.rotation.set(-J.c * D, J.y * D, J.t * D, 'YZX');
-  poseSkin(S, S.arms === 'grip' ? ar[2] : 0);
+  drawStrap(s, A.wh); poseSkin(S, S.arms === 'grip' ? ar[2] : 0);
   neckl.visible = pend.visible = !!S.item && C().item === 'necklace'; belt.visible = !!S.item && C().item === 'belt'; mkG.visible = marks(); for (const m of mkG.children) if (m.isSprite) m.position.x = view === 'beam' ? -17 : -30; glass.visible = !!S.item && C().item === 'glasses'; watch.visible = !!S.item && C().item === 'watch'; tgt.visible = marks() && !!at(); if (tgt.visible) tgt.position.set(...toBody(pv, toRoom(ps, P.mark(C().cr, bopt(s)))));
   // 視角
   for (const n of ['th', 'ph', 'r']) orb[n] += (orbT[n] - orb[n]) * k; orb.c = lerp3(orb.c, orbT.c, k);
@@ -315,6 +315,20 @@ const loop = () => { frame(); if (!window.HOLD) requestAnimationFrame(loop); };
 
 const axOf = n => Object.fromEntries(Object.entries(DRAG[n].ax).filter(([k]) => !lockK(k)));
 const dragTxt = n => !locked() || !/tube|mast|aim/.test(n) ? DRAG[n].t : n === 'aim' ? S.base ? '拖動畫面：上下移動管球，左右移動病人' : '拖動畫面：管球沿床的長軸移動' : S.base ? n === 'tube' ? '管球：拖動改變 SID 和高度，左右已鎖定' : '立柱與橫臂：拖動改變 SID，左右已鎖定' : n === 'tube' ? '管球：沿床的長軸和上下拖，橫向已鎖定' : '立柱與橫臂：只能沿床的長軸拖，橫向已鎖定';
+/* 防跌固定帶：掛在影像板兩側，沒繫時垂著，繫上時繞過病人背後。布料，影像上看不到 */
+const mStrap = M('#2b3f63', { roughness: 1, side: T.DoubleSide }), mVel = M('#e9b949', { roughness: 1, side: T.DoubleSide }), strapG = new T.Group(); sc.add(strapG); let strapKey = '';
+function ribbon(pts, w, m) {
+  const g = new T.BufferGeometry(), v = [], ix = []; pts.forEach((p, i) => { v.push(p[0], p[1] + w / 2, p[2], p[0], p[1] - w / 2, p[2]); if (i) ix.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1); });
+  g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); const o = new T.Mesh(g, m); o.castShadow = true; strapG.add(o);
+}
+function drawStrap(s, y0) {
+  const on = s.strap && s.where[0] === 'w', key = [on, y0.toFixed(1), s.where, s.arms, s.off, s.obl, s.scale].join(); if (key === strapKey) return; strapKey = key;
+  strapG.children.forEach(o => o.geometry.dispose()); strapG.clear(); const mx = -156, mz = 29.2, my = y0 + STY;
+  if (!on) { for (const k of [1, -1]) { const g = new T.Mesh(new T.BoxGeometry(5, 30, .5), mStrap); g.position.set(mx + .5, my - 15, k * (mz + 1)); const h = new T.Mesh(new T.BoxGeometry(5, 9, .6), mVel); h.position.set(mx + .5, my - 25, k * (mz + 1.1)); strapG.add(g, h); } return; }
+  const p = poseOf(s), k = s.scale, side = /left|right/.test(s.where), cx = p.o[0], cz = s.off, by = Math.min(my, 112 * k), a = (side ? 14 : s.arms === 'side' ? 30 : 21) * k, b = (side ? 27 : s.near ? 23 : 15.5) * k, P0 = [];
+  P0.push([mx, my, -mz]); for (let i = 0; i <= 28; i++) { const t = -Math.PI / 2 + Math.PI * i / 28; P0.push([cx + b * Math.cos(t) ** .8, by, cz + a * Math.sin(t)]); } P0.push([mx, my, mz]);
+  ribbon(P0, 5.5, mStrap); ribbon(P0.slice(13, 19).map(q => [q[0] + .4, q[1], q[2]]), 5.5, mVel);
+}
 /* ---------- 直接拖動機器：把滑鼠位移換算成機器沿各軸的公分數 ---------- */
 const DRAG = {
   tube: { t: '管球：左右拖改變前後，上下拖改變高度', ax: { x: [1, 0, 0], y: [0, 1, 0] } }, mast: { t: '立柱與橫臂：在水平面移動管球', ax: { x: [1, 0, 0], z: [0, 0, 1] } }, turn: { t: '準直儀：拖動改變管球角度', ax: { ang: null } },
@@ -378,7 +392,7 @@ function hear(raw) {
   const named = /(嗎|對不對|對吧|是不是|沒錯|吧)/.test(t) && /照|拍|檢查/.test(t) && /胸|肺|肚|腹|腰|腎|KUB|脖|頸|手|腳|膝|頭|鼻|臉|肩|骨盆|髖|腕|踝/i.test(t);
   if (named) { S.part = 1; put(C().ask.test(t) ? `對，今天要照${clay()}。` : `不是吧，醫生說要照${clay()}。`); }
   else if (has(/(照|拍|檢查|做).{0,8}(哪|什麼|甚麼|部位)|(哪|什麼|甚麼).{0,4}(部位|檢查)/)) { S.part = 1; put(`醫生說今天要照${clay()}。`); }
-  if (has(/哪裡.{0,4}(不舒服|痛|不適)|怎麼了|不舒服|症狀|(為什麼|為甚麼|為何).{0,6}(來|照|拍)|受傷|跌倒|撞到/)) put('沒有特別說明，就是來照 X 光。');
+  if (has(/哪裡.{0,4}(不舒服|痛|不適)|怎麼了|不舒服|症狀|(為什麼|為甚麼|為何).{0,6}(來|照|拍)|受傷|(?<![會怕防免])跌倒|撞到/)) put('沒有特別說明，就是來照 X 光。');
   if (has(/懷孕|有孕|月經|生理期|懷小孩/)) { S.preg = 1; put(male ? '我是男生。' : ageOf(C()) > 55 ? '我已經停經很久了。' : '沒有懷孕，月經上週剛結束。'); }
   // 移除物品：可以先問有沒有，再請病人拿下
   const yes = S.ask && has(/^ ?(好|對|是|要|嗯|麻煩|請)|拿|脫|摘|取/), qi = has(/(有沒有|有無|是否|有什麼|有甚麼|哪些|有).{0,22}(移除|拿掉|拿下|取下|取出|脫掉|脫下|金屬|飾品|首飾|項鍊|皮帶|口袋|鑰匙|眼鏡|假牙|手錶|戒指|東西|物品)/) && has(/有沒有|有無|是否|嗎|什麼|甚麼|哪些/); S.ask = 0;
@@ -415,6 +429,8 @@ function hear(raw) {
     else fs ? was !== 'w-front' && put('好，我站到板子前面了。') : put( C().oblq || C().obl ? '面向板子了。要正正地站著嗎？' : '胸口貼著板子了。');
   }
   else if (stand) { if (at() !== 'wall') S.where = 'w-back'; put('我站過來了。要面向板子，還是背對板子？'); }
+  if (S.strap && S.where !== was) { S.strap = 0; put('（固定帶先解開了）'); }
+  if (has(/固定帶|綁帶|束帶|魔鬼氈|安全帶/)) { if (S.where[0] !== 'w') put('我還沒站到架子前面。'); else if (has(/解開|鬆開|拿掉|拆/)) { S.strap = 0; put('固定帶解開了。'); } else { S.strap = 1; put('固定帶繫好了，我站得比較穩。'); } }
   if (S.arms === 'grip' && S.where !== 'w-front') S.arms = 'side';
   if (S.where !== 'w-front' && S.near) { S.near = 0; S.obl = 0; S.yaw = 6; }
   if (was[0] !== S.where[0] || was === 't-sit' || S.where === 't-sit') { S.legs = S.where === 't-sit' ? 'sit' : 'flat'; if (S.where !== 't-sit') S.hs = 0; if (S.where[0] === 't') S.arms = S.arms === 'hips' ? 'side' : S.arms; }
@@ -440,7 +456,7 @@ function hear(raw) {
   if (chinOn || brow) { /* 已在位置那一段處理 */ } else if (has(/(下巴|頭|臉).{0,5}(抬|仰|往上|高)|抬(頭|高下巴|下巴)|仰頭/)) { S.chin = sk ? Math.min(35, S.chin + (has(/一點|稍微|再/) ? 5 : 15)) : 14; put('下巴抬高了。'); } else if (has(/(下巴|頭).{0,5}(收|低|放|平|往下)|低頭|收下巴/)) { S.chin = sk ? has(/一點|稍微|再/) ? Math.max(-12, S.chin - 5) : jit(2, 3) : 0; put('下巴收好了。'); }
   const hug = has(/抱(住|著)?.{0,3}(板|架|機)/);
   if (has(/(握|抓|扶|拉)(住|著|緊|好)?.{0,6}(把|扶手|兩側|兩邊|兩旁|旁邊|桿)|把手(?!錶|指|握|放)|握把|手把/) && !has(/握拳|拳頭/)) {
-    if (S.where === 'w-front') { S.arms = 'grip'; put('兩手握住握把了。'); } else put(loc === 'wall' ? '我這樣站，手握不到兩邊的握把。' : '握把在立架那邊，我現在握不到。');
+    if (S.where === 'w-front') { S.arms = 'grip'; put('兩手往前，握住板子後面的握把了。'); } else put(loc === 'wall' ? '我這樣站，手握不到板子後面的握把。' : '握把在立架那邊，我現在握不到。');
   } else if (hug || has(/(叉|插|扠|扶).{0,2}腰|手.{0,6}(腰|屁股|臀)/)) { S.arms = 'hips'; if (hug) S.fwd = 1; put(hug ? '我抱住板子了。' : '手背放在腰上了。'); }
   else if (has(/手.{0,6}(舉|頭上|頭頂|抬高)|舉(高|起)?.{0,3}手/)) { S.arms = 'up'; put('手舉起來了。'); } else if (has(/手.{0,8}(兩側|兩旁|旁邊|身側|放下|放鬆|身體)/)) { S.arms = 'side'; put('手放在身體兩邊了。'); }
   // 手臂旋轉、手與下肢
@@ -539,6 +555,7 @@ function talk(v) {
   if (C().any) S.side = C().head ? (S.hb ? -Math.sign(S.hb) : S.side) : S.where === 'w-right' ? -1 : 1;
   log.push([1, v], [0, a]); log = log.slice(-40); say(`病人：「${a}」`); draw(); if (S.step !== 2 && S.step !== 4) $('body').scrollTop = 1e6; }
 const ACT = {
+  strap: ['繫上防跌固定帶', () => { S.strap = S.strap ? 0 : 1; }, () => !!S.strap],
   top1: ['放在床面上', () => { S.top = 1; }, () => !!S.top], top0: ['放床下托盤（有濾線柵）', () => { S.top = 0; }, () => !S.top],
   b90: ['轉向立架', () => base2(90), () => S.base === 90], b0: ['朝下對床台', () => base2(0), () => S.base === 0],
 };
@@ -556,7 +573,7 @@ const bt = a => `<div class="bt">${a.map(k => `<button data-a="${k}" id="a-${k}"
 const sl = a => a.map(k => `<div class="sl"><label for="s-${k}"><span id="n-${k}"></span><output id="o-${k}"></output></label><button data-d="${k}" data-s="-1" aria-label="減少">−</button><input type="range" id="s-${k}" min="${SL[k][1]}" max="${SL[k][2]}" step="${SL[k][3]}"><button data-d="${k}" data-s="1" aria-label="增加">＋</button></div>`).join('');
 const TABS = { 2: { tube: '管球', eq: '立架／床台' }, 4: { fine: '微調', exp: '照野', tube: '管球', eq: '立架／床台' } };
 $('body').innerHTML = `<div id="must" role="alert" hidden></div><p id="where" class="note"></p><div id="tabs" class="tabs" role="group" aria-label="設備"></div>
-<section id="t-con"><h2>選擇劑量</h2><div class="pre">${Object.entries(PRE).map(([k, v]) => `<button data-pre="${k}">${v[0]}</button>`).join('')}</div><p class="note" id="prenote"></p></section><section id="t-pt"><div id="log" role="log" aria-label="對話紀錄"></div></section>
+<section id="t-con"><h2>選擇劑量</h2><div class="pre">${Object.entries(PRE).map(([k, v]) => `<button data-pre="${k}">${v[0]}</button>`).join('')}</div><p class="note" id="prenote"></p></section><section id="t-pt"><div id="stbox" hidden>${bt(['strap'])}</div><div id="log" role="log" aria-label="對話紀錄"></div></section>
 <p id="lock" hidden></p><section id="t-fine"><div id="fine"></div>${sl(['off'])}<p class="note" id="fnote"></p><div id="hp"><h2>用手協助病人調整</h2>${sl(['hd', 'ht', 'chin', 'obl', 'toe', 'kf', 'hrot'])}</div></section>
 <section id="t-tube"><div id="turnto"><h2>管球朝向</h2>${bt(['b90', 'b0'])}</div><h2>位置與角度</h2><div id="h-tube">${sl(['ang', 'x', 'y', 'z'])}</div><p class="note">管球打角度後，中心線落在片匣上的位置會跟著偏移，片匣要跟著調整。SID 沿中心線計算。</p></section>
 <section id="t-eq"><h2>立式攝影架</h2><div id="h-wall">${sl(['wh'])}</div><h2>床台</h2><div id="h-table">${sl(['tray', 'cz', 'th', 'tx', 'tz'])}</div><h2>片匣位置</h2>${bt(['top1', 'top0'])}<p class="note">床下片匣裝在床台，移動床面時不會跟著動；放在床面上的片匣會跟著床面走。對中心：床下片匣把手上的白線、立架外框的刻度，都要和管球打出的紅線對齊；放在床面上的片匣，用光照野的十字線對片匣的白色十字。橘色框是片匣的實際位置（考試時不顯示）。</p></section>
@@ -595,7 +612,7 @@ function draw() {
   const c = C(); $('sheet').innerHTML = `<b>${cname()}</b><p><span class="how">${how(c)}</span>部位 ${c.part}</p>${orderOf().length > 1 ? `<p>這張單照 ${orderOf().map(i => CASES[idx(i)].name).join('、')}</p>` : ''}<p class="pid"><b>${c.who}</b>${c.sex}，${ageOf(c)} 歲<br>生日 ${dobTxt(c)}</p>`;
   drawMode(); drawStuck(); { const ok = S.step === 1 && !lacks(1).length, n = $('next'); n.hidden = S.step > 4; n.className = ok ? 'ok' : ''; const nod = S.step === 1 && S.nod && !X; n.textContent = nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? '確認完成，請按下面的「下一步：設備」' : S.step < 5 ? `做好後，按下面的「下一步：${STEPS[S.step + 1][0]}」` : ''; $('fire').classList.toggle('go', ok); } $('show').hidden = !!X && S.step < 4; const tb = TABS[S.step]; if (tb && !tb[tab]) tab = Object.keys(tb)[0]; layout();
   $('tabs').innerHTML = tb ? Object.entries(tb).map(([k, v]) => `<button data-t="${k}" aria-pressed="${k === tab}">${v}</button>`).join('') : ''; for (const k of ['fine', 'tube', 'eq', 'exp']) $('t-' + k).hidden = !tb || k !== tab;
-  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = S.step === 2 && C().st === 'table' ? `病人先在旁邊等。直接拖動機器，把管球和片匣的中心對好${lies(C()) ? '，管球拉高，留空間讓病人躺上去' : ''}。` : STEPS[S.step][1] || fineTxt();
+  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('stbox').hidden = S.step !== 3 || at() !== 'wall'; $('t-con').hidden = S.step !== 5; $('where').textContent = S.step === 2 && C().st === 'table' ? `病人先在旁邊等。直接拖動機器，把管球和片匣的中心對好${lies(C()) ? '，管球拉高，留空間讓病人躺上去' : ''}。` : STEPS[S.step][1] || fineTxt();
   $('steps').innerHTML = STEPS.slice(1).map((x, i) => `<button data-st="${i + 1}" id="st-${i + 1}" ${S.step === i + 1 ? 'aria-current="step"' : ''} class="${i + 1 < S.step ? 'past' : ''}"><i>${i + 1}</i>${x[0]}</button>`).join('');
   document.querySelectorAll('[data-a]').forEach(b => { const f = ACT[b.dataset.a][2]; if (f) b.setAttribute('aria-pressed', !!f()); });
   document.querySelectorAll('[data-pre]').forEach(b => b.setAttribute('aria-pressed', S.pre === b.dataset.pre)); $('prenote').textContent = S.pre ? `${PRE[S.pre][0]}：${S.kvp} kVp、${MAS[S.mi]} mAs` : '依照射部位選一個，再下呼吸指令。';
@@ -673,6 +690,7 @@ function grade(s, c, ir, tb, h, inField, there, ps, seen) {   // 每一項的第
     if (c.kf) { const f = s.kf < c.kf[0] ? c.kf[0] - s.kf : Math.max(0, s.kf - c.kf[1]), g = !f ? 2 : f <= c.kf[2] ? 1 : 0; a(g, !f ? `膝蓋彎曲適當（${s.kf}°）` : `膝蓋彎曲不對（目前 ${s.kf}°）`, !f ? '' : `應該彎 20–30°，patellofemoral joint 才會打開。${q1('膝蓋彎 25 度')}`, 'rot', f <= 15 ? 4 : 3); }
   } else if (!c.head && Math.abs(s.yaw) > 2) a(0, '身體有旋轉', c.id === 'cslat' ? `兩側 articular pillars 沒有重疊。${q1('身體站直，不要歪')}` : `影像上兩側不對稱。${q1('身體轉正，不要歪')}`, 'rot');
   if (c.arms) { const armOK = c.arms.includes(s.arms); a(armOK ? 2 : 1, armOK ? '手臂姿勢正確' : '手臂姿勢要調整', armOK ? '' : `${q1(c.armQ)}${c.id === 'chest' ? '手背叉腰也可以。' : ''}`); }
+  if (!tbl) a(s.strap ? 2 : 1, s.strap ? '有繫防跌固定帶' : '防跌固定帶沒有繫上', s.strap ? '' : '站著照的病人可能站不穩或往後倒，擺好姿勢後先繫上固定帶，再離開病人身邊。');
   if (c.shr) a(s.shr ? 0 : 2, s.shr ? '肩膀沒有放低' : '肩膀有放低', s.shr ? `肩膀蓋住 C6、C7。${q1('肩膀放鬆往下')}` : '', 'cov');
   if (c.hum === 0) a(s.hum ? 0 : 2, s.hum ? '轉動了外傷病人的手臂' : '沒有轉動患側手臂', s.hum ? '懷疑脫臼或骨折時，手臂要維持原來的姿勢。' : '');
   if (c.id === 'chest') a(s.fwd ? 2 : 1, s.fwd ? '肩膀有往前' : '沒有請病人把肩膀往前', s.fwd ? '' : `肩胛骨會疊在肺野上。${q1('肩膀往前貼')}`);
@@ -769,7 +787,7 @@ function endQC(up) {
     if (!same) H.unshift([0, 'Side marker 標錯邊就上傳了', `${o.lr === 'ok' ? `${fact}上傳前卻被改到另一側。` : `${fact}上傳前沒有改過來。`}${clue}${rare}標錯邊，醫師可能看錯側。`]);
     else H.unshift([2, o.lr === 'ok' ? 'Side marker 正確' : 'Side marker 標錯，上傳前已修正', (c.side || c.sided ? fact : '') + clue + rare]);
     if (need) H.unshift([0, '不合格的影像上傳到 PACS 了', '有項目不合格，應該退片重照。']);
-    head = need ? '這張不該上傳' : !same ? '已上傳 PACS，但左右標錯了' : '已上傳 PACS'; sub = need || !same ? '上傳後才發現的錯誤，要依科內規定處理。' : wrong ? '決定正確，但有幾項判讀要再練習。' : 'QC 判讀和決定都正確。';
+    head = need ? '這張不該上傳' : !same ? '已上傳 PACS，但左右標錯了' : '已上傳 PACS'; sub = need || !same ? '上傳後才發現的錯誤，要依科內規定處理。' : wrong ? '決定正確，但有幾項判讀要再練習。' : 'QC 判讀和決定都正確。'; if (S.strap && !need) sub += '先解開固定帶，再請病人離開。';
   } else {
     if (!need) H.unshift([0, '不需要重照', o.lr !== 'ok' ? '左右標錯在系統裡修正就好，重照會讓病人多一次劑量。' : '這張影像可以接受，重照會讓病人多一次劑量。']);
     head = need ? '退片正確，準備重照' : '這張其實可以上傳'; sub = need ? '找出原因，修正後再照一次。' : '';
