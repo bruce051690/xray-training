@@ -8,41 +8,41 @@ const GLS = { item: 'glasses', itemZh: '眼鏡', itemRe: /眼鏡|假牙|髮夾|�
 const SYM = '頭部左右接近對稱，光看影像分不出來。要回頭核對病人的擺位方向，和系統裡的影像方向設定。';
 const HND = { item: 'watch', itemZh: '手錶和戒指', itemRe: /手錶|戒指|手環|飾品|金屬/, st: 'table', face: ['sit'], posQ: '請坐在床邊，{側}手放到床上', hand: 1, top: 1, sid: [100, 5], ang: [0, 0] };
 const CASES = [
-  { id: 'chest', name: 'Chest PA', proj: 'PA', posQ: '請站到架子前，面向板子，胸口貼上去', armQ: '雙手握住兩側的握把', breathQ: '吸一大口氣，憋住', itemRe: /項鍊|飾品|金屬|首飾|脖子|換.{0,4}衣/, part: 'Chest', zh: '立位', ref: { kvp: 120, mas: 2, sid: 180 }, who: '測試病人甲，男，45 歲', item: 'necklace', itemZh: '項鍊', lay: '胸部', side: 1, clue: '心尖、主動脈弓和胃泡都在病人左側，右側橫膈通常比較高。', ask: /胸|肺/,
+  { id: 'chest', name: 'Chest PA', proj: 'PA', posQ: '請站到架子前，面向板子，胸口貼上去', armQ: '雙手握住兩側的握把', breathQ: '吸一大口氣，憋住', itemRe: /項鍊|飾品|金屬|首飾|脖子|換.{0,4}衣/, part: 'Chest', zh: '立位', ref: { kvp: 120, mas: 2, sid: 180 }, who: '陳志明', sex: '男', dob: [1981, 3, 14], item: 'necklace', itemZh: '項鍊', lay: '胸部', side: 1, clue: '心尖、主動脈弓和胃泡都在病人左側，右側橫膈通常比較高。', ask: /胸|肺/,
     st: 'wall', face: ['front'], arms: ['grip', 'hips'], chin: 1, breath: ['in'], breathZh: '深吸氣後閉氣',
     cr: 'T7', crZh: 'T7（約肩胛骨下角）', sid: [180, 8], ang: [0, 0], need: ['apexL', 'apexR', 'cpL', 'cpR'], needZh: '肺尖到兩側肋膈角' },
-  { id: 'kub', name: 'KUB', proj: 'AP', posQ: '請躺到床上，臉朝上', armQ: '手放在身體兩側', breathQ: '吸氣，吐氣，憋住不要呼吸', itemRe: /皮帶|口袋|鑰匙|金屬|換.{0,4}(衣|褲)|脫.{0,3}褲/, part: 'Abdomen', zh: '仰臥', ref: { kvp: 80, mas: 20, sid: 100 }, who: '測試病人乙，女，32 歲', f: 1, lay: '肚子', side: 1, clue: '肝臟在病人右側，胃泡在左側，右腎通常比左腎低。', ask: /肚|腹|腰|腎|KUB/i, item: 'belt', itemZh: '皮帶與口袋裡的鑰匙',
+  { id: 'kub', name: 'KUB', proj: 'AP', posQ: '請躺到床上，臉朝上', armQ: '手放在身體兩側', breathQ: '吸氣，吐氣，憋住不要呼吸', itemRe: /皮帶|口袋|鑰匙|金屬|換.{0,4}(衣|褲)|脫.{0,3}褲/, part: 'Abdomen', zh: '仰臥', ref: { kvp: 80, mas: 20, sid: 100 }, who: '林美玲', sex: '女', dob: [1994, 7, 22], f: 1, lay: '肚子', side: 1, clue: '肝臟在病人右側，胃泡在左側，右腎通常比左腎低。', ask: /肚|腹|腰|腎|KUB/i, item: 'belt', itemZh: '皮帶與口袋裡的鑰匙',
     st: 'table', face: ['sup'], arms: ['side'], breath: ['out'], breathZh: '吐氣後閉氣',
     cr: 'crest', crZh: '髂嵴高度、身體正中', sid: [100, 5], ang: [0, 0], fmax: [38, 43], fTxt: '左右縮到約 35 cm，貼近身體寬度就好。', need: ['kidL', 'kidR', 'symph'], needZh: '兩側腎臟到恥骨聯合' },
-  { id: 'cspine', name: 'C-spine AP axial', proj: 'AP', posQ: '請背對板子站好', armQ: '手放在身體兩側', breathQ: '閉氣，不要吞口水', itemRe: /項鍊|飾品|金屬|首飾|脖子|換.{0,4}衣/, part: 'C-spine', zh: '立位，背對板子', ref: { kvp: 75, mas: 8, sid: 100 }, who: '測試病人丙，男，58 歲', item: 'necklace', itemZh: '項鍊', lay: '脖子', side: 0, clue: 'C-spine AP 左右幾乎對稱，光看影像分不出來。要回頭核對病人的擺位方向，和系統裡的影像方向設定。', ask: /脖|頸/,
+  { id: 'cspine', name: 'C-spine AP axial', proj: 'AP', posQ: '請背對板子站好', armQ: '手放在身體兩側', breathQ: '閉氣，不要吞口水', itemRe: /項鍊|飾品|金屬|首飾|脖子|換.{0,4}衣/, part: 'C-spine', zh: '立位，背對板子', ref: { kvp: 75, mas: 8, sid: 100 }, who: '張文雄', sex: '男', dob: [1968, 5, 9], item: 'necklace', itemZh: '項鍊', lay: '脖子', side: 0, clue: 'C-spine AP 左右幾乎對稱，光看影像分不出來。要回頭核對病人的擺位方向，和系統裡的影像方向設定。', ask: /脖|頸/,
     st: 'wall', face: ['back'], arms: ['side'], chin: 1, breath: ['in', 'out', 'hold'], breathZh: '閉氣、不吞口水',
     cr: 'C4', crZh: 'C4（約甲狀軟骨）', sid: [100, 5], ang: [15, 20], fmax: [26, 32], fTxt: '縮到約 24 × 30 cm，減少甲狀腺和周圍組織的劑量。', need: ['C3', 'T2'], needZh: 'C3 到 T2' },
-  { id: 'skap', name: 'Skull AP', part: 'Skull', zh: '立位，背對板子', proj: 'AP', head: 'ap', detail: 'skull', ref: { kvp: 78, mas: 20, sid: 100 }, who: '測試病人丁，男，29 歲', ...GLS, lay: '頭部', side: 0, clue: SYM, ask: /頭|腦/,
+  { id: 'skap', name: 'Skull AP', part: 'Skull', zh: '立位，背對板子', proj: 'AP', head: 'ap', detail: 'skull', ref: { kvp: 78, mas: 20, sid: 100 }, who: '黃俊傑', sex: '男', dob: [1997, 2, 18], ...GLS, lay: '頭部', side: 0, clue: SYM, ask: /頭|腦/,
     st: 'wall', face: ['back'], posQ: '請背對板子站好', breath: ['in', 'out', 'hold'], breathZh: '閉氣、不要動', breathQ: '閉氣，不要動',
     cr: 'nasion', crZh: 'nasion（鼻根）', sid: [100, 5], ang: [0, 0], fmax: [32, 39], fTxt: '縮到約 28 × 35 cm，四周留一點皮膚邊就好。', need: ['vtx', 'menton', 'latL', 'latR'], needZh: '頭頂到下巴、兩側 parietal bone' },
-  { id: 'sklat', name: 'Skull lateral', part: 'Skull', zh: '立位', proj: 'lateral', after: ['skap'], sided: 1, fix: 1, any: 1, head: 'lat', detail: 'skull', ref: { kvp: 75, mas: 12.5, sid: 100 }, who: '測試病人丁，男，29 歲', ...GLS, lay: '頭部', ask: /頭|腦/,
+  { id: 'sklat', name: 'Skull lateral', part: 'Skull', zh: '立位', proj: 'lateral', after: ['skap'], sided: 1, fix: 1, any: 1, head: 'lat', detail: 'skull', ref: { kvp: 75, mas: 12.5, sid: 100 }, who: '黃俊傑', sex: '男', dob: [1997, 2, 18], ...GLS, lay: '頭部', ask: /頭|腦/,
     st: 'wall', face: ['front'], posQ: '身體面向板子，臉轉過去，{側}側的臉貼著板子', breath: ['in', 'out', 'hold'], breathZh: '閉氣、不要動', breathQ: '閉氣，不要動',
     cr: 'latC', crZh: 'EAM 上方約 5 cm', sid: [100, 5], ang: [0, 0], fmax: [33, 31], fTxt: '縮到約 30 × 24 cm，四周留一點皮膚邊就好。', need: ['vtx', 'fore', 'occP', 'base'], needZh: '整個 cranium，前額到枕骨、頭頂到 skull base' },
-  { id: 'shap', name: 'Shoulder AP', part: 'Shoulder', zh: '立位', proj: 'AP', sided: 1, detail: 'shoulder', ref: { kvp: 70, mas: 10, sid: 100 }, who: '測試病人辛，男，24 歲', ...NCK, lay: '肩膀', ask: /肩/,
+  { id: 'shap', name: 'Shoulder AP', part: 'Shoulder', zh: '立位', proj: 'AP', sided: 1, detail: 'shoulder', ref: { kvp: 70, mas: 10, sid: 100 }, who: '吳承翰', sex: '男', dob: [2002, 8, 30], ...NCK, lay: '肩膀', ask: /肩/,
     st: 'wall', face: ['back'], posQ: '請背靠著板子站好', breath: ['in', 'out', 'hold'], breathZh: '閉氣', breathQ: '閉氣，不要動',
     cr: 'gh', crZh: 'coracoid process 下約 2.5 cm', sid: [100, 5], ang: [0, 0], fmax: [32, 32], fTxt: '縮到約 24 × 30 cm。', need: ['gh', 'acro', 'clavMid', 'humProx'], needZh: 'acromion、clavicle 外側三分之二和 proximal humerus' },
-  { id: 'shy', name: 'Scapular Y view', part: 'Shoulder', zh: '立位', proj: 'PA', sided: 1, detail: 'shoulder', ref: { kvp: 75, mas: 16, sid: 100 }, who: '測試病人辛，男，24 歲', ...NCK, lay: '肩膀', ask: /肩/,
+  { id: 'shy', name: 'Scapular Y view', part: 'Shoulder', zh: '立位', proj: 'PA', sided: 1, detail: 'shoulder', ref: { kvp: 75, mas: 16, sid: 100 }, who: '吳承翰', sex: '男', dob: [2002, 8, 30], ...NCK, lay: '肩膀', ask: /肩/,
     st: 'wall', face: ['front'], posQ: '請面向板子，{側}肩靠著板子，身體斜 50 度', after: ['shap'], obl: [47, 5, 13], breath: ['in', 'out', 'hold'], breathZh: '閉氣', breathQ: '閉氣，不要動',
     cr: 'gh', crZh: 'scapulohumeral joint', sid: [100, 5], ang: [0, 0], fmax: [28, 34], fTxt: '縮到約 20 × 28 cm。', need: ['gh', 'acro', 'scapInf'], needZh: 'acromion 到 scapula 下角' },
-  { id: 'abdst', name: 'Abdomen AP standing', part: 'Abdomen', zh: '立位', proj: 'AP', ref: { kvp: 80, mas: 25, sid: 100 }, who: '測試病人壬，男，63 歲', item: 'belt', itemZh: '皮帶與口袋裡的鑰匙', itemRe: /皮帶|口袋|鑰匙|金屬|換.{0,4}(衣|褲)|脫.{0,3}褲/, lay: '肚子', side: 1, clue: '肝臟在病人右側，胃泡在左側。', ask: /肚|腹/,
+  { id: 'abdst', name: 'Abdomen AP standing', part: 'Abdomen', zh: '立位', proj: 'AP', ref: { kvp: 80, mas: 25, sid: 100 }, who: '李國華', sex: '男', dob: [1963, 1, 25], item: 'belt', itemZh: '皮帶與口袋裡的鑰匙', itemRe: /皮帶|口袋|鑰匙|金屬|換.{0,4}(衣|褲)|脫.{0,3}褲/, lay: '肚子', side: 1, clue: '肝臟在病人右側，胃泡在左側。', ask: /肚|腹/,
     st: 'wall', face: ['back'], posQ: '請背靠著板子站好', arms: ['side'], armQ: '手放在身體兩側', breath: ['out'], breathZh: '吐氣後閉氣', breathQ: '吸氣，吐氣，憋住不要呼吸',
     cr: 'abd', crZh: 'iliac crest 上約 5 cm、身體正中', sid: [100, 5], ang: [0, 0], need: ['diaL', 'diaR'], needZh: '兩側 diaphragm（才看得到 free air）' },
-  { id: 'pelvis', name: 'Pelvis AP', part: 'Pelvis', zh: '仰臥', proj: 'AP', detail: 'pelvis', ref: { kvp: 80, mas: 16, sid: 100 }, who: '測試病人癸，女，70 歲', item: 'belt', itemZh: '皮帶與口袋裡的鑰匙', itemRe: /皮帶|口袋|鑰匙|金屬|換.{0,4}(衣|褲)|脫.{0,3}褲/, lay: '骨盆', side: 0, clue: 'Pelvis 左右接近對稱，不能只看影像判斷。要回頭核對病人的擺位方向和系統設定。', ask: /骨盆|髖|屁股/,
+  { id: 'pelvis', name: 'Pelvis AP', part: 'Pelvis', zh: '仰臥', proj: 'AP', detail: 'pelvis', ref: { kvp: 80, mas: 16, sid: 100 }, who: '王秀英', sex: '女', dob: [1956, 10, 3], item: 'belt', itemZh: '皮帶與口袋裡的鑰匙', itemRe: /皮帶|口袋|鑰匙|金屬|換.{0,4}(衣|褲)|脫.{0,3}褲/, lay: '骨盆', side: 0, clue: 'Pelvis 左右接近對稱，不能只看影像判斷。要回頭核對病人的擺位方向和系統設定。', ask: /骨盆|髖|屁股/,
     st: 'table', face: ['sup'], posQ: '請躺到床上，臉朝上', toe: [15, 20, 5], toeQ: '兩隻腳往內轉 15 度', toeLo: '股骨頸會縮短，lesser trochanter 會明顯露在內側。', toeHi: '內轉過多。', breath: ['in', 'out', 'hold'], breathZh: '閉氣', breathQ: '閉氣，不要動',
     cr: 'pelvis', crZh: 'ASIS 與 symphysis pubis 的中間', sid: [100, 5], ang: [0, 0], need: ['ilL', 'ilR', 'troL', 'troR'], needZh: '兩側 iliac crest 到 lesser trochanter 下方' },
-  { id: 'hand', name: 'Hand PA', part: 'Hand', zh: '坐姿', proj: 'PA', sided: 1, ...HND, ref: { kvp: 55, mas: 2, sid: 100 }, who: '測試病人子，男，47 歲', lay: '手', ask: /手/,
+  { id: 'hand', name: 'Hand PA', part: 'Hand', zh: '坐姿', proj: 'PA', sided: 1, ...HND, ref: { kvp: 55, mas: 2, sid: 100 }, who: '周雅婷', sex: '女', dob: [1979, 6, 11], lay: '手', ask: /手/,
     cr: 'mcp3', crZh: '第三 MCP joint', fmax: [32, 28], fTxt: '縮到比手大一點就好。', need: ['tip3', 'wristB'], needZh: '指尖到 wrist' },
-  { id: 'wrist', name: 'Wrist PA', part: 'Wrist', zh: '坐姿', proj: 'PA', sided: 1, ...HND, ref: { kvp: 58, mas: 2.5, sid: 100 }, who: '測試病人丑，男，19 歲', lay: '手腕', ask: /手|腕/,
+  { id: 'wrist', name: 'Wrist PA', part: 'Wrist', zh: '坐姿', proj: 'PA', sided: 1, ...HND, ref: { kvp: 58, mas: 2.5, sid: 100 }, who: '許家豪', sex: '男', dob: [2007, 4, 5], lay: '手腕', ask: /手|腕/,
     cr: 'carp', crZh: 'midcarpal（腕骨中央）', fmax: [24, 24], fTxt: '縮到約 15 × 15 cm。', need: ['mcD', 'radD'], needZh: 'metacarpal 近端到 distal radius、ulna' },
-  { id: 'knee', name: 'Knee AP', part: 'Knee', zh: '仰臥', proj: 'AP', sided: 1, detail: 'knee', ref: { kvp: 65, mas: 5, sid: 100 }, who: '測試病人寅，男，66 歲', lay: '膝蓋', ask: /膝|腳|腿/,
+  { id: 'knee', name: 'Knee AP', part: 'Knee', zh: '仰臥', proj: 'AP', sided: 1, detail: 'knee', ref: { kvp: 65, mas: 5, sid: 100 }, who: '鄭明德', sex: '男', dob: [1960, 9, 17], lay: '膝蓋', ask: /膝|腳|腿/,
     st: 'table', face: ['sup'], posQ: '請躺到床上，臉朝上，腳伸直', toe: [2, 8, 4], toeQ: '{側}腳往內轉 5 度', toeLo: '腿還在外轉，patella 沒有在正中間，fibular head 會和 tibia 重疊太多。', toeHi: '內轉過多，patella 會偏內側。',
     cr: 'knee', crZh: 'knee joint（patella 下緣下約 1 cm）', sid: [100, 5], ang: [-5, 5], fmax: [26, 36], fTxt: '縮到約 18 × 28 cm。', need: ['femD', 'tibP'], needZh: 'distal femur 到 proximal tibia、fibula' },
-  { id: 'ankle', name: 'Ankle AP mortise', part: 'Ankle', zh: '坐在床上或仰臥', proj: 'AP', sided: 1, detail: 'ankle', ref: { kvp: 60, mas: 3.2, sid: 100 }, who: '測試病人卯，男，22 歲', lay: '腳踝', ask: /踝|腳/,
+  { id: 'ankle', name: 'Ankle AP mortise', part: 'Ankle', zh: '坐在床上或仰臥', proj: 'AP', sided: 1, detail: 'ankle', ref: { kvp: 60, mas: 3.2, sid: 100 }, who: '蔡佳穎', sex: '女', dob: [2004, 11, 28], lay: '腳踝', ask: /踝|腳/,
     st: 'table', face: ['sup', 'long'], posQ: '請坐到床上，腳伸直', top: 1, toe: [15, 20, 5], toeQ: '{側}腳連小腿往內轉 15 度', toeLo: 'Fibula 會和 talus 重疊，mortise 打不開。', toeHi: '內轉過多。', dors: 1,
     cr: 'ankle', crZh: '兩側 malleoli 的中間', sid: [100, 5], ang: [0, 0], fmax: [24, 30], fTxt: '縮到約 15 × 22 cm。', need: ['tibD', 'calc'], needZh: 'distal tibia、fibula 到 talus' }
 ];
@@ -65,12 +65,15 @@ const PARK = { wall: { x: 30, y: 140, z: 0 }, table: { x: 95, y: 170, z: 0 } };
 const fresh = n => {
   const r = (a, b) => Math.round(a + Math.random() * (b - a));
   const c = CASES[n], sg = Math.random() < .5 ? 1 : -1;
-  return { n, v: 9, ded: {}, hb: 0, hd: c.head ? (r(0, 1) ? 1 : -1) * r(5, 9) : 0, ht: c.head ? (r(0, 1) ? 1 : -1) * r(4, 7) : 0, step: 1, idLate: 0, shots: 0, extra: 0, side: c.sided && !c.fix ? sg : 1, dn: 0, out: 0, fist: 0, ask: 0, kf: 0, shr: c.shr ? 1 : 0, near: 0, obl: 0, toe: c.toe ? r(-20, -12) : 0, dors: 0, hum: 0, hs: 0, hrot: c.hr === 45 ? 15 : 45, spread: 0, top: 0, cz: 0, scale: (/kub|abdst/.test(c.id) ? r(92, 98) : r(94, 104)) / 100, fld: 0, idN: 0, idB: 0, part: 0, partLate: 0, preg: 0, fwd: 0, ph: '', hold: 0, early: 0, sw: 0, item: c.item ? 1 : 0, where: 'away', yaw: r(0, 1) ? 9 : -9, off: r(0, 1) ? 4 : -4,
+  return { n, v: 9, ded: {}, nod: 0, hb: 0, hd: c.head ? (r(0, 1) ? 1 : -1) * r(5, 9) : 0, ht: c.head ? (r(0, 1) ? 1 : -1) * r(4, 7) : 0, step: 1, idLate: 0, shots: 0, extra: 0, side: c.sided && !c.fix ? sg : 1, dn: 0, out: 0, fist: 0, ask: 0, kf: 0, shr: c.shr ? 1 : 0, near: 0, obl: 0, toe: c.toe ? r(-20, -12) : 0, dors: 0, hum: 0, hs: 0, hrot: c.hr === 45 ? 15 : 45, spread: 0, top: 0, cz: 0, scale: (/kub|abdst/.test(c.id) ? r(92, 98) : r(94, 104)) / 100, fld: 0, idN: 0, idB: 0, part: 0, partLate: 0, preg: 0, fwd: 0, ph: '', hold: 0, early: 0, sw: 0, item: c.item ? 1 : 0, where: 'away', yaw: r(0, 1) ? 9 : -9, off: r(0, 1) ? 4 : -4,
     arms: 'side', chin: c.head ? r(8, 13) : 0, legs: 'flat', base: 0, ang: 0, x: 150, y: 185, z: r(3, 8), w: 20, h: 20, kvp: 65, mi: 10,
     th: 68, tx: 0, tz: 0, tray: 125, wh: 105 };
 };
 let X = null, S = fresh(0), tab = 'eq', view = 'all', vis = { ray: 1, mark: 0 };
 const C = () => CASES[S.n], LR = s => s > 0 ? '左' : '右', sq = t => t && t.replaceAll('{側}', LR(S.side)), cname = (c = C(), s = S) => (c.sided && !c.fix ? (s.side > 0 ? 'Left ' : 'Right ') : '') + c.name, clay = () => (C().sided && !C().fix ? LR(S.side) : '') + C().lay;
+/* 病人都是虛構的；檢查單和病人說的內容用同一份資料 */
+const dobTxt = c => `民國 ${c.dob[0] - 1911} 年 ${c.dob[1]} 月 ${c.dob[2]} 日`, female = c => c.sex === '女';
+const ageOf = c => { const n = new Date(), [y, m, d] = c.dob; return n.getFullYear() - y - (n.getMonth() + 1 < m || n.getMonth() + 1 === m && n.getDate() < d ? 1 : 0); };
 const how = c => c.st === 'wall' ? '站著照' : c.hand ? '坐著照' : c.part === 'Ankle' ? '坐在床上或躺著照' : c.face[0] === 'lat' ? '躺著照（側躺）' : '躺著照';
 const at = () => S.where === 'away' ? null : S.where[0] === 'w' ? 'wall' : 'table';
 
@@ -180,14 +183,35 @@ const pt = new T.Group(), headG = new T.Group(); pt.matrixAutoUpdate = false; sc
 /* 病人外形：真實人體表面，依各肢段的權重跟著擺位變形（與成像用同一組關節） */
 const SK = (() => {
   const K = window.SKIN, b = atob(K.b), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-  const P0 = new Int16Array(u.buffer, 0, K.nv * 3), F = new Uint16Array(u.buffer.slice(K.nv * 6, K.nv * 6 + K.ni * 6)), Wt = new Uint8Array(u.buffer, K.nv * 6 + K.ni * 6), mt = { skin: mSkin, ear: mSkin, cloth: mGown, hair: mHair, brow: mHair, lip: M('#b9705f') }, out = [];
+  const P0 = new Int16Array(u.buffer, 0, K.nv * 3), F = new Uint16Array(u.buffer.slice(K.nv * 6, K.nv * 6 + K.ni * 6)), Wt = new Uint8Array(u.buffer, K.nv * 6 + K.ni * 6), mt = { skin: mSkin, ear: mSkin, cloth: mGown, hair: mHair, hairf: mHair, brow: mHair, lip: M('#b9705f') }, out = [];
   for (const [n, [v0, nv, f0, nf]] of Object.entries(K.g)) {
     const p0 = new Float32Array(nv * 3); for (let i = 0; i < nv * 3; i++) p0[i] = P0[v0 * 3 + i] / 180;
     const g = new T.BufferGeometry(), at = new T.BufferAttribute(p0.slice(), 3); at.setUsage(T.DynamicDrawUsage); g.setAttribute('position', at); g.setIndex(new T.BufferAttribute(F.slice(f0 * 3, (f0 + nf) * 3), 1)); g.computeVertexNormals();
-    const m = mesh(g, mt[n], 0, 0, 0, pt); m.frustumCulled = false; out.push({ n, m, p0, w: Wt.subarray(v0 * 6, (v0 + nv) * 6), cur: at.array, to: p0.slice() });
+    const m = mesh(g, mt[n], 0, 0, 0, pt); m.frustumCulled = false; out.push({ n, m, p0, pm: p0, w: Wt.subarray(v0 * 6, (v0 + nv) * 6), cur: at.array, to: p0.slice() });
   }
+  for (const e of out) e.pf = femme(e);
   return out;
 })();
+/* 女性外形：同一套關節，只改體表輪廓，手和腳的位置不變 */
+function femme(e) {
+  const o = new Float32Array(e.p0.length), it = (v, a, b) => { let i = 1; while (i < a.length - 1 && v > a[i]) i++; const t = Math.max(0, Math.min(1, (v - a[i - 1]) / (a[i] - a[i - 1]))); return b[i - 1] + (b[i] - b[i - 1]) * t * t * (3 - 2 * t); };
+  const AX = [[[15.9, 135.4, -1.2], [21.3, 109.2, -2]], [[21.3, 109.2, -2], [25.3, 88.2, 2.7]], 0, [[8.7, 89.8, -.85], [9.2, 45.9, -.4]], [[9.2, 45.9, -.4], [9.1, 8.7, -1.2]], 0], K = [.84, .84, 1, .97, .9, 1], SH = [1.7, .7, 0, 0, 0, 0];
+  for (let i = 0; i < o.length / 3; i++) {
+    const p = [e.p0[i * 3], e.p0[i * 3 + 1], e.p0[i * 3 + 2]], sd = p[0] < 0 ? -1 : 1, a = [Math.abs(p[0]), p[1], p[2]]; let d = [0, 0, 0];
+    for (let j = 0; j < 3; j++) {
+      const sg = e.w[i * 6 + j], w = e.w[i * 6 + 3 + j] / 255; if (w < .004) continue; let q = [...a];
+      if (sg === 0) {
+        const ss = Math.max(0, Math.min(1, (149 - a[1]) / 8)); q[0] *= 1 + (it(a[1], [84, 95, 109, 124, 138], [1.03, 1.06, .85, .9, .9]) - 1) * ss; q[2] = -1 + (a[2] + 1) * (1 + (it(a[1], [84, 95, 110, 124, 138], [1.02, 1.03, .88, .93, .92]) - 1) * ss);
+        if (a[2] > 0) q[2] += 2.7 * Math.exp(-(((a[0] - 7) / 5) ** 2) - ((a[1] - 124.5) / (a[1] > 124.5 ? 7 : 5.2)) ** 2) * Math.min(1, a[2] / 5); }
+      if (sg <= 1) { const nk = Math.exp(-(((a[1] - 145) / 5) ** 2)) * (e.n === 'skin' ? 1 : 0) * (a[0] < 9 ? 1 : 0); q[0] *= 1 - .12 * nk; q[2] = -1.5 + (q[2] + 1.5) * (1 - .1 * nk); }
+      if (sg === 1 && !/hair/.test(e.n)) { const jw = Math.exp(-(((a[1] - 147.5) / 4) ** 2)) * Math.max(0, Math.min(1, (a[2] + 1) / 4)); q[0] *= 1 - .1 * jw; if (e.n === 'brow') { q[1] = 158.2 + (a[1] - 158) * .55; } if (e.n === 'lip') q[1] = 149.3 + (a[1] - 149.3) * 1.12; }
+      if (sg > 1) { const k = (sg - 2) % 6, A = AX[k]; if (A) { const u = V.norm(V.sub(A[1], A[0])), c = V.add(A[0], V.mul(u, V.dot(V.sub(a, A[0]), u))); q = V.add(c, V.mul(V.sub(a, c), e.n === 'cloth' && k === 3 ? 1.02 : K[k])); } q[0] -= SH[k]; }
+      d = V.add(d, V.mul(V.sub(q, a), w)); }
+    o[i * 3] = p[0] + d[0] * sd; o[i * 3 + 1] = p[1] + d[1]; o[i * 3 + 2] = p[2] + d[2]; }
+  return o;
+}
+let sexNow = -1; const mLip = SK.find(e => e.n === 'lip').m.material;
+function setSex(f) { if (f === sexNow) return; sexNow = f; for (const e of SK) { e.p0 = f ? e.pf : e.pm; if (e.n === 'hair') e.m.visible = !f; if (e.n === 'hairf') e.m.visible = !!f; } mLip.color.set(f ? '#c4575a' : '#b9705f'); skKey = ''; }
 mGown.side = T.DoubleSide;
 const HJ = [0, 3.6, 6.2], HA = [58, 78, 42];
 /* 把靜止姿勢的手搬到床面上；握拳時手指往掌側彎 */
@@ -201,6 +225,7 @@ function handSkin(o) {
 }
 let skKey = '', skN = 0;
 function poseSkin(s, grip) {
+  setSex(female(CASES[s.n]) ? 1 : 0);
   const lo = s.where === 't-long', o = { ...bopt(s), legs: lo ? 'long' : s.legs, side: s.where === 't-lat' ? s.dn : s.side, open: 0, offleg: [[8.7, 89.8, -.85], [-6, 74, 37.5], [-9.5, 37, 31]] }; if (grip) o.wrAt = grip;
   const key = JSON.stringify(o); if (key !== skKey) {
     const first = !skKey; skKey = key; skN = first || still ? 1 : 16; const T0 = [p => p, p => P.headTo(p, o)];
@@ -307,18 +332,25 @@ let sayT, log = [], busy = 0; const say = t => { $('say').textContent = t; clear
 const cnum = q => { if (/^\d/.test(q)) return +q; const m = q.match(/^([一二兩三四五六七八九])?(十)?([一二三四五六七八九])?$/); return m ? m[2] ? (m[1] ? NUM[m[1]] : 1) * 10 + (m[3] ? NUM[m[3]] : 0) : NUM[m[1] || m[3]] || 0 : 0; };
 const NUM = { 半: .5, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
 function hear(raw) {
-  const t = raw.replace(/[\s，,。.、；;！!？?～~]+/g, ' ').replace(/妳|您/g, '你').replace(/憋著/g, '憋住'), has = r => r.test(t), out = [], put = x => out.push(x), male = !C().f;
+  const t = raw.replace(/[\s，,。.、；;！!？?～~]+/g, ' ').replace(/妳|您/g, '你').replace(/憋著/g, '憋住'), has = r => r.test(t), out = [], put = x => out.push(x), male = !female(C());
   // 身分與安全
-  const nm = has(/姓名|名字|全名|叫什麼|叫甚麼|貴姓|大名|哪位/), bd = has(/生日|出生|幾年次|身分證|病歷號/);
-  if (nm) S.idN = 1; if (bd) S.idB = 1;
-  if (nm || bd) put(nm && bd ? `我叫${C().who.split('，')[0]}，生日和檢查單上的一樣。` : nm ? `我叫${C().who.split('，')[0]}。` : '我的生日和檢查單上的一樣。');
-  else if (has(/你是.{1,8}(嗎|吧|先生|小姐|女士)/)) put('嗯，對。');
+  const nm = has(/姓名|名字|全名|叫什麼|叫甚麼|貴姓|大名|哪位/), bd = has(/生日|出生|幾年次/);
+  // 學生自己唸出姓名或生日、只讓病人點頭，不算核對
+  const who = C().who, q = t.match(/你(?:是不是|是|叫|的(?:名字|姓名)(?:是|叫)) ?([^ 你]{1,4}?) ?(先生|小姐|女士|對嗎|對吧|嗎|吧)/), said = t.includes(who) || t.includes(who.slice(1)) || !!q && q[1] === who[0];
+  const other = !said && !!q && !/什|甚|誰|哪|來|要|照|病|懷|男|女|不|第|姓|名/.test(q[1]) && (q[1].length > 1 || /先生|小姐|女士/.test(q[2]));
+  const num = x => { const d = '零一二三四五六七八九'; if (/^\d+$/.test(x)) return +x; const [a, b] = x.includes('十') ? x.split('十') : ['0', x]; return (x.includes('十') ? (a ? d.indexOf(a) : 1) * 10 : 0) + (b ? d.indexOf(b) : 0); };
+  const md = t.match(/([\d一二三四五六七八九十]+) ?月 ?([\d一二三四五六七八九十]+)/), yr = t.match(/([\d一二三四五六七八九十]{2,4}) ?年/), tellN = said || other, tellB = bd && !!(md || yr);
+  const badB = tellB && (md && (num(md[1]) !== C().dob[1] || num(md[2]) !== C().dob[2]) || yr && ![C().dob[0], C().dob[0] - 1911].includes(num(yr[1])));
+  const okN = nm && !tellN, okB = bd && !tellB; if (okN) S.idN = 1; if (okB) S.idB = 1; S.nod = tellN && !S.idN || tellB && !S.idB ? 1 : 0;
+  if (okN || okB) put(okN && okB ? `我叫${who}，生日是${dobTxt(C())}。` : okN ? `我叫${who}。` : `我的生日是${dobTxt(C())}。`);
+  else if (tellN || tellB) put(other ? '不是，你叫錯人了。' : badB ? '不對，那不是我的生日。' : '嗯，對。');
+  if (has(/身分證|病歷號|健保卡/) && !okN && !okB) put('證件我沒有帶進來，我可以說姓名和生日。');
   // 核對檢查單：問病人今天要照哪裡，或說出部位請病人確認
   const named = /(嗎|對不對|對吧|是不是|沒錯|吧)/.test(t) && /照|拍|檢查/.test(t) && /胸|肺|肚|腹|腰|腎|KUB|脖|頸|手|腳|膝|頭|鼻|臉|肩|骨盆|髖|腕|踝/i.test(t);
   if (named) { S.part = 1; put(C().ask.test(t) ? `對，今天要照${clay()}。` : `不是吧，醫生說要照${clay()}。`); }
   else if (has(/(照|拍|檢查|做).{0,8}(哪|什麼|甚麼|部位)|(哪|什麼|甚麼).{0,4}(部位|檢查)/)) { S.part = 1; put(`醫生說今天要照${clay()}。`); }
   if (has(/哪裡.{0,4}(不舒服|痛|不適)|怎麼了|不舒服|症狀|(為什麼|為甚麼|為何).{0,6}(來|照|拍)|受傷|跌倒|撞到/)) put('沒有特別說明，就是來照 X 光。');
-  if (has(/懷孕|有孕|月經|生理期|懷小孩/)) { S.preg = 1; put(male ? '我是男生。' : '沒有懷孕，月經上週剛結束。'); }
+  if (has(/懷孕|有孕|月經|生理期|懷小孩/)) { S.preg = 1; put(male ? '我是男生。' : ageOf(C()) > 55 ? '我已經停經很久了。' : '沒有懷孕，月經上週剛結束。'); }
   // 移除物品：可以先問有沒有，再請病人拿下
   const yes = S.ask && has(/^ ?(好|對|是|要|嗯|麻煩|請)|拿|脫|摘|取/), qi = has(/(有沒有|有無|是否|有什麼|有甚麼|哪些|有).{0,22}(移除|拿掉|拿下|取下|取出|脫掉|脫下|金屬|飾品|首飾|項鍊|皮帶|口袋|鑰匙|眼鏡|假牙|手錶|戒指|東西|物品)/) && has(/有沒有|有無|是否|嗎|什麼|甚麼|哪些/); S.ask = 0;
   if (qi) { if (!C().item) put('沒有，身上沒有東西要拿。'); else if (!S.item) put('已經都拿下來了。'); else { S.ask = 1; put(`有，我這邊有${C().itemZh}，要拿下來嗎？`); } }
@@ -509,8 +541,8 @@ function drawTop() { $('show').hidden = !!X;
   $('show').innerHTML = [['ray', '顯示中心線和片匣'], ['mark', '顯示體表定位點']].map(([k, v]) => `<button data-w="${k}" aria-pressed="${!!vis[k]}">${v}</button>`).join('');
 }
 function draw() {
-  const c = C(); $('sheet').innerHTML = `<b>${cname()}</b><p><span class="how">${how(c)}</span>部位 ${c.part}</p>${orderOf().length > 1 ? `<p>這張單照 ${orderOf().map(i => CASES[idx(i)].name).join('、')}</p>` : ''}<p>${c.who}</p>`;
-  drawMode(); drawStuck(); { const ok = S.step === 1 && !lacks(1).length, n = $('next'); n.hidden = S.step > 4; n.className = ok ? 'ok' : ''; n.textContent = ok ? '確認完成，請按下面的「下一步：設備」' : S.step < 5 ? `做好後，按下面的「下一步：${STEPS[S.step + 1][0]}」` : ''; $('fire').classList.toggle('go', ok); } $('show').hidden = !!X; const tb = TABS[S.step]; if (tb && !tb[tab]) tab = Object.keys(tb)[0]; layout();
+  const c = C(); $('sheet').innerHTML = `<b>${cname()}</b><p><span class="how">${how(c)}</span>部位 ${c.part}</p>${orderOf().length > 1 ? `<p>這張單照 ${orderOf().map(i => CASES[idx(i)].name).join('、')}</p>` : ''}<p class="pid"><b>${c.who}</b>${c.sex}，${ageOf(c)} 歲<br>生日 ${dobTxt(c)}</p>`;
+  drawMode(); drawStuck(); { const ok = S.step === 1 && !lacks(1).length, n = $('next'); n.hidden = S.step > 4; n.className = ok ? 'ok' : ''; const nod = S.step === 1 && S.nod && !X; n.textContent = nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? '確認完成，請按下面的「下一步：設備」' : S.step < 5 ? `做好後，按下面的「下一步：${STEPS[S.step + 1][0]}」` : ''; $('fire').classList.toggle('go', ok); } $('show').hidden = !!X; const tb = TABS[S.step]; if (tb && !tb[tab]) tab = Object.keys(tb)[0]; layout();
   $('tabs').innerHTML = tb ? Object.entries(tb).map(([k, v]) => `<button data-t="${k}" aria-pressed="${k === tab}">${v}</button>`).join('') : ''; for (const k of ['fine', 'tube', 'eq', 'exp']) $('t-' + k).hidden = !tb || k !== tab;
   $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = STEPS[S.step][1] || fineTxt();
   $('steps').innerHTML = STEPS.slice(1).map((x, i) => `<button data-st="${i + 1}" id="st-${i + 1}" ${S.step === i + 1 ? 'aria-current="step"' : ''} class="${i + 1 < S.step ? 'past' : ''}"><i>${i + 1}</i>${x[0]}</button>`).join('');
@@ -558,7 +590,7 @@ function grade(s, c, ir, tb, h, inField, there, ps, seen) {   // 每一項的第
   let sec = 1;
   const L = [], a = (g, t, d = '', key, n = sec) => L.push([g, t, d, key, n]), st = at(), tbl = c.st === 'table', where = st && s.where.split('-')[1];
   const q1 = x => `可以說：「${x}」`;
-  a(s.idN && s.idB ? 2 : 0, s.idN && s.idB ? '已核對姓名和生日' : s.idN || s.idB ? `只核對了${s.idN ? '姓名' : '生日'}` : '沒有核對病人身分', s.idN && s.idB ? '' : `至少核對兩項，並讓病人自己說。${q1('請告訴我你的全名和出生年月日')}`);
+  a(s.idN && s.idB ? 2 : 0, s.idN && s.idB ? '病人說的姓名和生日與檢查單相同' : s.idN || s.idB ? `只核對了${s.idN ? '姓名' : '生日'}` : '沒有核對病人身分', s.idN && s.idB ? '' : `要請病人自己說出姓名和生日，再逐項對照檢查單。只問「你是某某嗎」不算核對。${q1('請告訴我你的全名和出生年月日')}`);
   if (s.idN && s.idB && s.idLate) L[L.length - 1] = [1, '核對身分太晚', '病人一進 X 光室就要先核對，確認是本人再開始擺位。', undefined, 1];
   a(!s.part ? 0 : s.partLate ? 1 : 2, !s.part ? '沒有核對檢查單' : s.partLate ? '核對檢查單太晚' : '已和病人核對檢查單', !s.part ? `要問病人知不知道今天照哪個部位，再和檢查單比對。${q1('請問今天要照哪個部位？')}` : s.partLate ? '要和身分一起核對，確認部位後再開始擺位。' : '');
   if (c.f) a(s.preg ? 2 : 0, s.preg ? '已詢問懷孕可能' : '沒有詢問懷孕可能', s.preg ? '' : `育齡女性照腹部前要先問。${q1('請問有沒有可能懷孕？')}`);
