@@ -451,7 +451,7 @@ function dock(k, L) { for (const [g, t] of L) { if (S.ded[k + t]) continue; cons
 function hold1(k, L) { dock(k, L); if (tab !== k) toStep(k); stuck = k; $('body').scrollTop = 0; }
 function drawStuck() { const L = stuck && stuck === tab ? lacks(stuck) : []; if (!L.length) stuck = ''; const m = $('must'), t = L.length ? `<b>「${TABS[stuck][0]}」還有 ${L.length} 項沒做好，調整好再繼續</b><ul>${L.map(l => `<li>${l[1]}<small>${l[3] ? l[3] + '。' : ''}${l[2]}</small></li>`).join('')}</ul>` : ''; if (t !== stuckH) { stuckH = t; m.innerHTML = t; m.hidden = !t; } }
 function goStep(n) { const b = ORD.indexOf(n); for (let i = ORD.indexOf(tab); i < b; i++) { const L = lacks(ORD[i]); if (L.length) { hold1(ORD[i], L); return; } } toStep(n); }
-function toStep(k) { release('我先呼吸一下。'); tab = k; $('body').scrollTop = 0; orb.free = 0; if (k === 'car') setView('drive'); else if (k === 'ask' || k === 'bed') setView('pt'); else if (k !== 'req' && view !== 'beam') setView('all'); }
+function toStep(k) { release('我先呼吸一下。'); tab = k; $('body').scrollTop = 0; orb.free = 0; if (k === 'tube') { vis.mark = 1; drawTop(); } if (k === 'car') setView('drive'); else if (k === 'ask' || k === 'bed') setView('pt'); else if (k !== 'req' && view !== 'beam') setView('all'); }
 /* 閉氣只有在曝光階段才有效；之後動了任何設備、條件或病人就要重說 */
 function release(t) { if (!br.hold || br.m === 'free') return; S.brs = 'early'; br = { m: 'free', t: clock }; const a = `呼……${t}`; log.push([0, '病人：' + a]); say(`病人：「${a}」`); }
 const holding = () => br.hold && br.m !== 'free' && clock - br.t < HOLDS;
@@ -497,7 +497,7 @@ $('body').addEventListener('input', e => { const k = e.target.id.slice(2); if (S
 { const stop = () => { if (pull && pull.k === 'car') return; mv.f = mv.t = 0; mv.raw = 0; document.querySelectorAll('.pad .on').forEach(b => b.classList.remove('on')); }; document.querySelectorAll('[data-m]').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); stop(); [mv.f, mv.t] = b.dataset.m.split(',').map(Number); if (tab === 'bye' && view !== 'drive' && view !== 'top') setView('drive'); b.classList.add('on'); }); b.addEventListener('contextmenu', e => e.preventDefault()); }); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, stop);
   const K = { ArrowUp: ['f', 1], w: ['f', 1], ArrowDown: ['f', -1], s: ['f', -1], ArrowLeft: ['t', -1], a: ['t', -1], ArrowRight: ['t', 1], d: ['t', 1] }; addEventListener('keydown', e => { const k = K[e.key]; if (!k || (tab !== 'car' && tab !== 'bye') || e.target.id === 'cmd' || document.querySelector('dialog[open]')) return; e.preventDefault(); mv[k[0]] = k[1]; }); addEventListener('keyup', e => { const k = K[e.key]; if (k) mv[k[0]] = 0; }); }
 $('tell').onsubmit = e => { e.preventDefault(); const v = $('cmd').value.trim(); if (!v) return; $('cmd').value = ''; talk(v); };
-function start(n) { stuck = ''; S = fresh(n); log = []; tab = 'req'; br = { m: 'free', t: 0 }; ready = 0; snap = 1; setView('all'); draw(); }
+function start(n) { stuck = ''; vis.mark = 0; S = fresh(n); log = []; tab = 'req'; br = { m: 'free', t: 0 }; ready = 0; snap = 1; setView('all'); draw(); }
 
 /* ---------- 曝光 ---------- */
 function unsafe(quiet) { const l = []; if (S.fam) l.push('家屬還在病床旁。'); if (S.nurse === 1 && !S.napr) l.push('護理師在床邊而且沒有穿鉛衣。'); if (S.dist < 2) l.push(`你離病人只有 ${S.dist} 公尺，至少要退到 2 公尺。`); if (!S.apron) l.push('你還沒穿鉛衣。'); if (!quiet && !S.look) l.push('還沒有出聲提醒周圍的人要曝光了。'); return l; }
