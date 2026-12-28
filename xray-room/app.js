@@ -403,7 +403,7 @@ function hear(raw) {
     if (hit1) { put(S.item ? `好，${C().itemZh}拿下來了。` : '已經都拿下來了。'); S.item = 0; } else put(C().item ? '你說的那個我身上沒有。' : '身上沒有東西要拿。');
   }
   // 還沒到擺位：先在旁邊等
-  if (S.step < 3) {
+  if (S.step < 3 && !(at() && has(/下床|下來|離開|旁邊/))) {
     if (!out.length) { if (has(/躺|坐|站|趴|靠|貼|面(向|對)|背對|手|腳|腿|膝|頭|下巴|臉|肩|身體|吸|吐|憋|閉|轉/)) put('好，我先在旁邊等，設備準備好再叫我過去。'); else if (has(/你好|您好|哈囉|早安|午安|晚安/)) put('你好。'); else if (has(/謝謝|好了|可以了|辛苦|等/)) put('好。'); }
     return out.length ? out.join('') : '不好意思，我聽不太懂，可以再說清楚一點嗎？';
   }
@@ -495,14 +495,16 @@ const STEPS = [, ['確認', '病人剛走進 X 光室，你手上有檢查單。
 const talk4 = () => S.step === 4 && C().id === 'chest';   // Chest 在微調時還要請病人抬下巴
 /* 微調時病人擋住片匣，看不到管球中心有沒有跑掉，所以鎖住管球的左右；高度、SID 和床的長軸方向仍可調。
    片匣放在床面上的四肢檢查看得到片匣的十字，不鎖 */
-const locked = () => S.step === 4 && !C().top;
+const locked = () => S.step === 4 && !C().top && !!at();
 const lockK = k => locked() && k === 'z';
 const lockTxt = () => S.base ? '管球左右已鎖定，因為病人擋住片匣，看不到中心。左右偏了請移動病人。' : '管球左右已鎖定，因為病人擋住片匣，看不到中心。左右偏了請移動床面。';
+const LEAVE = '請先離開，到旁邊等一下';
+const offTxt = () => at() === 'table' ? '請病人先下床' : '請病人先到旁邊';
 const lies = c => c.st === 'table' && !c.hand && !/^ank/.test(c.id);   // 病人要整個躺到床上的檢查
 const fineTxt = () => talk4() ? '先調立架高度、管球高度和 SID。調好後，可以在下面請病人配合調整姿勢，再調整照野。' : S.base ? '拖動機器或用滑桿微調立架高度、管球高度和 SID，再調整照野。' : '先調床台高度，再移動床面讓部位對到中心線，然後把管球降到正確的 SID，最後調整照野。';
-/* 依序放行：這一步沒做好就留在原地並列出缺的項目，每項第一次輕微扣分，同一項不重複扣 */
+/* 不逐步放行：往下一步時只把沒做好的項目記下來，上傳後才一起列出。只有照野沒調過不能曝光 */
 const MID = 2;   // 設備步驟管球左右的容許誤差（cm），放行後自動歸中
-let stuck = 0; const PTS = { bad: 8, fix: 2, redo: 5, miss: 3, small: 1, cap: 6 };
+let stuck = 0; const PTS = { bad: 8, fix: 2, redo: 5, miss: 3, small: 1, cap: 5 };
 const inFieldOf = (s, tb, h) => p => { const r = V.sub(p, tb.o), z = V.dot(r, tb.d); if (z <= 0 || !h) return -9; return Math.min(s.w / 2 / h.k - Math.abs(V.dot(r, tb.side) / z), s.h / 2 / h.k - Math.abs(V.dot(r, tb.up) / z)) * h.k; };
 function lacks(n) {
   const s = S, c = C(), ir = irOf(s), tb = tubeOf(s), h = hit(tb.o, tb.d, ir), wall = c.st === 'wall';
@@ -527,14 +529,30 @@ function lacks(n) {
   if (n === 4 && !s.fld) return [[0, '照野還沒有調整', '曝光前，請先將照野範圍調整至適當大小。'], ...L.filter(l => !/範圍被切|照野開/.test(l[1]))];
   return L;
 }
-function dock(n, L) { for (const [g, t] of L) { const k = n + t.replace(/（.*?）|[\d.°]+/g, ''); if (S.ded[k]) continue; const used = Object.values(S.ded).reduce((a, d) => a + (d[0] === n ? d[1] : 0), 0); S.ded[k] = [n, Math.min(g ? PTS.small : PTS.miss, Math.max(0, PTS.cap - used)), t]; } }
+/* 同一件事在步驟紀錄和最後結果的說法不同，用 fam 歸成同一項，才不會重複扣分 */
+const fam = t => /管球朝向/.test(t) ? 'base' : /姓名|生日|身分/.test(t) ? 'id' : /檢查單$|檢查單太晚/.test(t) ? 'part' : /床面上|托盤|片匣位置/.test(t) ? 'tray' : /中心|管球左右|沒有對著片匣/.test(t) ? 'cen' : t.replace(/（.*?）|[\d.°]+/g, '');
+function dock(n, L) { for (const [, t] of L) { const k = (n > 5 ? n : '') + fam(t); if (!S.ded[k]) S.ded[k] = [n, n > 5 ? PTS.miss : PTS.small, t]; } }
+/* 最後仍沒做好的只算在最後結果；後來補做好的才算過程紀錄，合計最多扣 PTS.cap */
+function dedOf(all) { const bad = new Set(all.filter(l => l[0] < 2).map(l => fam(l[1]))); let left = PTS.cap; return Object.values(S.ded).filter(d => d[0] > 5 || !bad.has(fam(d[2]))).map(d => { if (d[0] > 5) return d; const v = Math.min(d[1], left); left -= v; return [d[0], v, d[2]]; }); }
 /* 呼吸沒配合好而重照：S.redo 1 還沒跟病人說明，2 已說明、還要重新下呼吸指令。只提醒，不另外扣分 */
 const AGAIN = /再.{0,3}(照|拍|來|一次|一張)|重(照|拍|來|新)|多(照|拍)|剛(剛|才).{0,8}(動|模糊|清楚)|上一張|模糊|(有|會)動到/, AGAINQ = '可以說：「剛剛呼吸有動到，影像不清楚，要再照一張」';
 const redoMsg = () => S.step !== 5 ? '' : !S.redo ? S.early && !S.hold && C().breath ? `<b>病人已經恢復呼吸了</b><ul><li>剛才的閉氣指令已經失效，曝光前要重新說一次${X ? '' : `<small>可以說：「${C().breathQ}」</small>`}</li></ul>` : '' : S.redo === 1 ? `<b>重照前，要先再跟病人說一次</b><ul><li>告訴病人剛才沒有照好，要再照一張${X ? '' : `<small>${AGAINQ}</small>`}</li></ul>` : S.hold ? '' : `<b>已經說明，還要重新下呼吸指令</b><ul><li>上一張的閉氣指令不能沿用${X ? '' : `<small>可以說：「${C().breathQ}」</small>`}</li></ul>`;
-function drawStuck() { if (stuck === 5 && S.step === 5 && !S.pre) { $('must').hidden = false; $('must').innerHTML = '<b>還沒有選擇劑量</b>'; return; } if (redoMsg()) { $('must').hidden = false; $('must').innerHTML = redoMsg(); return; } const L = stuck === S.step ? lacks(stuck) : []; if (!L.length) stuck = 0; const m = $('must'); m.hidden = !L.length; if (L.length) m.innerHTML = `<b>「${STEPS[stuck][0]}」還有 ${L.length} 項沒做好，調整好再繼續</b><ul>${L.map(l => `<li>${l[1]}${!X && l[2] ? `<small>${l[2]}</small>` : ''}</li>`).join('')}</ul>`; }
+/* 病人已就位但設備還沒調好時，隨時可以請病人先離開；固定帶沒繫只提醒，不擋 */
+function drawPt() {
+  const w = at(), n = S.step, need = w === 'wall' && C().st === 'wall' && !S.strap && (n === 4 || n === 5);
+  $('stbox').hidden = !(w === 'wall' && (n === 3 || need)); $('sttx').hidden = !need;
+  $('offbox').hidden = !w || n > 3; $('offbt').textContent = offTxt(); $('ptbar').hidden = $('stbox').hidden && $('offbox').hidden;
+  if (n === 2 && w) $('where').textContent = `病人已經${w === 'table' ? '在床上' : '站在立架前'}。設備還要大幅移動時，先請病人${w === 'table' ? '下床' : '到旁邊'}，避免撞到，調好再請病人過來。`;
+  if (n > 3 && !w) $('where').textContent = '病人還在旁邊等。按上面的「擺位」，請病人就位。';
+}
+const fldL = l => /^照野還沒有調整/.test(l[1]);
+function drawStuck() { if (stuck === 5 && S.step === 5 && !S.pre) { $('must').hidden = false; $('must').innerHTML = '<b>還沒有選擇劑量</b>'; return; } if (redoMsg()) { $('must').hidden = false; $('must').innerHTML = redoMsg(); return; } const L = stuck === 4 && S.step === 4 ? lacks(4).filter(fldL) : []; if (!L.length) stuck = 0; const m = $('must'); m.hidden = !L.length; if (L.length) m.innerHTML = `<b>曝光前還有一件事</b><ul>${L.map(l => `<li>${l[1]}${!X && l[2] ? `<small>${l[2]}</small>` : ''}</li>`).join('')}</ul>`; }
 function goStep(n) {
   if (n > 5) return;
-  for (let k = S.step; k < n; k++) { const L = lacks(k); if (L.length) { dock(k, L); if (k !== S.step) toStep(k); stuck = k; if (k === 4 && L.every(l => /照野/.test(l[1]))) tab = 'exp'; $('body').scrollTop = 0; return; } }
+  for (let k = S.step; k < n; k++) {
+    const L = lacks(k); if (k < 4) { dock(k, L); continue; }   // 微調的結果直接看影像，不另外記
+    if (L.some(fldL)) { if (S.step !== 4) toStep(4); stuck = 4; tab = 'exp'; $('body').scrollTop = 0; return; }
+  }
   toStep(n);
 }
 function toStep(n) {
@@ -572,9 +590,9 @@ const slN = k => k === 'toe' && S.out ? '小腿前後轉動' : k === 'toe' && S.
 const bt = a => `<div class="bt">${a.map(k => `<button data-a="${k}" id="a-${k}">${ACT[k][0]}</button>`).join('')}</div>`;
 const sl = a => a.map(k => `<div class="sl"><label for="s-${k}"><span id="n-${k}"></span><output id="o-${k}"></output></label><button data-d="${k}" data-s="-1" aria-label="減少">−</button><input type="range" id="s-${k}" min="${SL[k][1]}" max="${SL[k][2]}" step="${SL[k][3]}"><button data-d="${k}" data-s="1" aria-label="增加">＋</button></div>`).join('');
 const TABS = { 2: { tube: '管球', eq: '立架／床台' }, 4: { fine: '微調', exp: '照野', tube: '管球', eq: '立架／床台' } };
-$('body').innerHTML = `<div id="must" role="alert" hidden></div><p id="where" class="note"></p><div id="tabs" class="tabs" role="group" aria-label="設備"></div>
-<section id="t-con"><h2>選擇劑量</h2><div class="pre">${Object.entries(PRE).map(([k, v]) => `<button data-pre="${k}">${v[0]}</button>`).join('')}</div><p class="note" id="prenote"></p></section><section id="t-pt"><div id="stbox" hidden>${bt(['strap'])}</div><div id="log" role="log" aria-label="對話紀錄"></div></section>
-<p id="lock" hidden></p><section id="t-fine"><div id="fine"></div>${sl(['off'])}<p class="note" id="fnote"></p><div id="hp"><h2>用手協助病人調整</h2>${sl(['hd', 'ht', 'chin', 'obl', 'toe', 'kf', 'hrot'])}</div></section>
+$('body').innerHTML = `<div id="must" role="alert" hidden></div><div id="ptbar"><div id="stbox" hidden><p id="sttx">病人還沒繫防跌固定帶，站不穩時可能往後倒。</p>${bt(['strap'])}</div><div id="offbox" hidden><button id="offbt" data-leave="1"></button></div></div><p id="where" class="note"></p><div id="tabs" class="tabs" role="group" aria-label="設備"></div>
+<section id="t-con"><h2>選擇劑量</h2><div class="pre">${Object.entries(PRE).map(([k, v]) => `<button data-pre="${k}">${v[0]}</button>`).join('')}</div><p class="note" id="prenote"></p></section><section id="t-pt"><div id="log" role="log" aria-label="對話紀錄"></div></section>
+<div id="lock" hidden><p id="locktx"></p><button data-st="2">回「設備」調整，或請病人先離開</button></div><section id="t-fine"><div id="fine"></div>${sl(['off'])}<p class="note" id="fnote"></p><div id="hp"><h2>用手協助病人調整</h2>${sl(['hd', 'ht', 'chin', 'obl', 'toe', 'kf', 'hrot'])}</div></section>
 <section id="t-tube"><div id="turnto"><h2>管球朝向</h2>${bt(['b90', 'b0'])}</div><h2>位置與角度</h2><div id="h-tube">${sl(['ang', 'x', 'y', 'z'])}</div><p class="note">管球打角度後，中心線落在片匣上的位置會跟著偏移，片匣要跟著調整。SID 沿中心線計算。</p></section>
 <section id="t-eq"><h2>立式攝影架</h2><div id="h-wall">${sl(['wh'])}</div><h2>床台</h2><div id="h-table">${sl(['tray', 'cz', 'th', 'tx', 'tz'])}</div><h2>片匣位置</h2>${bt(['top1', 'top0'])}<p class="note">床下片匣裝在床台，移動床面時不會跟著動；放在床面上的片匣會跟著床面走。對中心：床下片匣把手上的白線、立架外框的刻度，都要和管球打出的紅線對齊；放在床面上的片匣，用光照野的十字線對片匣的白色十字。橘色框是片匣的實際位置（考試時不顯示）。</p></section>
 <section id="t-exp"><h2>光照野大小（在片匣平面）</h2>${sl(['w', 'h'])}<p class="note">影像範圍就是光照野的範圍，只要照野沒有超出橘色的片匣框。</p></section>`;
@@ -582,7 +600,7 @@ $('body').innerHTML = `<div id="must" role="alert" hidden></div><p id="where" cl
 const HOME = { 'h-tube': ['ang', 'x', 'y', 'z'], 'h-wall': ['wh'], 'h-table': ['tray', 'cz', 'th', 'tx', 'tz'] }; let lay = '';
 const row = k => $('s-' + k).closest('.sl');
 function layout() {
-  const c = C(), sh = { off: locked() && S.base === 90, hd: c.head, ht: c.head, chin: c.head, obl: c.obl && S.near, toe: c.toe && /sup|long/.test(S.where) || S.where === 't-lat' || S.out, kf: S.where === 't-lat', hrot: c.hr && S.hs }; for (const x in sh) row(x).hidden = !sh[x]; $('hp').hidden = !at() || !Object.values(sh).some(Boolean); row('cz').hidden = !S.top; for (const x of ['x', 'z']) row(x).hidden = lockK(x); $('turnto').hidden = locked(); $('lock').hidden = !locked() || tab === 'exp'; $('lock').textContent = locked() ? lockTxt() : '';
+  const c = C(), sh = { off: locked() && S.base === 90, hd: c.head, ht: c.head, chin: c.head, obl: c.obl && S.near, toe: c.toe && /sup|long/.test(S.where) || S.where === 't-lat' || S.out, kf: S.where === 't-lat', hrot: c.hr && S.hs }; for (const x in sh) row(x).hidden = !sh[x]; $('hp').hidden = !at() || !Object.values(sh).some(Boolean); row('cz').hidden = !S.top; for (const x of ['x', 'z']) row(x).hidden = lockK(x); $('turnto').hidden = locked(); $('lock').hidden = !locked() || tab === 'exp'; $('locktx').textContent = locked() ? lockTxt() : '';
   const k = S.step === 4 ? 'f' + S.base : 'home'; if (k === lay) return; lay = k; for (const h in HOME) HOME[h].forEach(x => $(h).append(row(x)));
   if (S.step === 4) (S.base ? ['wh', 'y', 'x'] : ['tx', 'tz']).forEach(x => $('fine').append(row(x)));
   for (const h in HOME) $(h).previousElementSibling.hidden = !$(h).children.length;
@@ -612,18 +630,18 @@ function draw() {
   const c = C(); $('sheet').innerHTML = `<b>${cname()}</b><p><span class="how">${how(c)}</span>部位 ${c.part}</p>${orderOf().length > 1 ? `<p>這張單照 ${orderOf().map(i => CASES[idx(i)].name).join('、')}</p>` : ''}<p class="pid"><b>${c.who}</b>${c.sex}，${ageOf(c)} 歲<br>生日 ${dobTxt(c)}</p>`;
   drawMode(); drawStuck(); { const ok = S.step === 1 && !lacks(1).length, n = $('next'); n.hidden = S.step > 4; n.className = ok ? 'ok' : ''; const nod = S.step === 1 && S.nod && !X; n.textContent = nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? '確認完成，請按下面的「下一步：設備」' : S.step < 5 ? `做好後，按下面的「下一步：${STEPS[S.step + 1][0]}」` : ''; $('fire').classList.toggle('go', ok); } $('show').hidden = !!X && S.step < 4; const tb = TABS[S.step]; if (tb && !tb[tab]) tab = Object.keys(tb)[0]; layout();
   $('tabs').innerHTML = tb ? Object.entries(tb).map(([k, v]) => `<button data-t="${k}" aria-pressed="${k === tab}">${v}</button>`).join('') : ''; for (const k of ['fine', 'tube', 'eq', 'exp']) $('t-' + k).hidden = !tb || k !== tab;
-  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('stbox').hidden = S.step !== 3 || at() !== 'wall'; $('t-con').hidden = S.step !== 5; $('where').textContent = S.step === 2 && C().st === 'table' ? `病人先在旁邊等。直接拖動機器，把管球和片匣的中心對好${lies(C()) ? '，管球拉高，留空間讓病人躺上去' : ''}。` : STEPS[S.step][1] || fineTxt();
+  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = S.step === 2 && C().st === 'table' ? `病人先在旁邊等。直接拖動機器，把管球和片匣的中心對好${lies(C()) ? '，管球拉高，留空間讓病人躺上去' : ''}。` : STEPS[S.step][1] || fineTxt(); drawPt();
   $('steps').innerHTML = STEPS.slice(1).map((x, i) => `<button data-st="${i + 1}" id="st-${i + 1}" ${S.step === i + 1 ? 'aria-current="step"' : ''} class="${i + 1 < S.step ? 'past' : ''}"><i>${i + 1}</i>${x[0]}</button>`).join('');
   document.querySelectorAll('[data-a]').forEach(b => { const f = ACT[b.dataset.a][2]; if (f) b.setAttribute('aria-pressed', !!f()); });
   document.querySelectorAll('[data-pre]').forEach(b => b.setAttribute('aria-pressed', S.pre === b.dataset.pre)); $('prenote').textContent = S.pre ? `${PRE[S.pre][0]}：${S.kvp} kVp、${MAS[S.mi]} mAs` : '依照射部位選一個，再下呼吸指令。';
   for (const k in SL) { $('s-' + k).value = S[k]; $('n-' + k).textContent = slN(k); $('o-' + k).textContent = /^(hd|ht|chin)$/.test(k) ? headTxt(k) : k === 'toe' && (S.where === 't-lat' || S.out) ? (X ? '' : S.toe ? `${S.toe > 0 ? '往前倒' : '往後仰'} ${Math.abs(S.toe)}°` : '正側面') : k === 'hrot' ? (X ? '' : S.hrot === 0 ? '手掌平放' : S.hrot === 90 ? '正側面' : S.hrot + '°') : k === 'kf' ? S.kf + '°' : k === 'toe' ? (S.toe > 0 ? '內轉 ' : S.toe < 0 ? '外轉 ' : '') + Math.abs(S.toe) + '°' : k === 'obl' ? S.obl + '°' : k === 'ang' ? angT(S.ang) : k === 'mi' ? MAS[S.mi] + ' mAs' : `${S[k]} ${SL[k][4]}`; }
-  const t = tubeOf(S), h = hit(t.o, t.d, irOf(S)); $('rs').textContent = h ? h.k.toFixed(0) + ' cm' : '沒有對到'; $('ra').textContent = angT(S.ang); $('rf').textContent = `${S.w} × ${S.h}`; $('log').innerHTML = log.length ? '' : '<p class="note">在下面的欄位對病人說話，病人會照你說的做。這一步都做好才能往下，沒做好會提示並扣一點分。</p>'; log.forEach(([me, t]) => $('log').append(Object.assign(document.createElement('p'), { className: me ? 'me' : 'he', textContent: t }))); fireText(); window.claude?.hot?.snapshot?.(() => ({ S, X, tab, vis, log, d: $('cmd').value }));
+  const t = tubeOf(S), h = hit(t.o, t.d, irOf(S)); $('rs').textContent = h ? h.k.toFixed(0) + ' cm' : '沒有對到'; $('ra').textContent = angT(S.ang); $('rf').textContent = `${S.w} × ${S.h}`; $('log').innerHTML = log.length ? '' : '<p class="note">在下面的欄位對病人說話，病人會照你說的做。沒做好也可以往下，上傳後再一起列出來。</p>'; log.forEach(([me, t]) => $('log').append(Object.assign(document.createElement('p'), { className: me ? 'me' : 'he', textContent: t }))); fireText(); window.claude?.hot?.snapshot?.(() => ({ S, X, tab, vis, log, d: $('cmd').value }));
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.form?.dataset.qs) return; if (Q1 && $('qtxt')) Q1.txt = $('qtxt').value;
   if (d.skip) { Q1.wait = 0; $('film').replaceChildren(Q1.cv); drawQC(); $('rep').scrollTop = 0; return; } else if (d.ask) { const y = $('rep').scrollTop; qAsk(d.ask); drawQC(); $('rep').scrollTop = y; return; }
-  if (d.q) { const y = $('rep').scrollTop; Q1.my[d.q] = d.y; Q1.msg = ''; drawQC(); $('rep').scrollTop = y; return; } else if (d.fix) { const y = $('rep').scrollTop; if (d.fix === 'rec') Q1.rec = 1; else { Q1.side = !Q1.side; paint(Q1); } drawQC(); $('rep').scrollTop = y; return; } else if (d.again) { const o = again; $('dlg').close(); Q1 = o; Q1.msg = ''; $('film').replaceChildren(Q1.cv); drawQC(); $('dlg').showModal(); $('rep').scrollTop = 0; return; } else if (d.end) { endQC(d.end === 'up'); return; } else if (d.st) goStep(+d.st); else if (d.t) { tab = d.t; $('body').scrollTop = 0; } else if (d.pre) { release('我先呼吸一下。'); usePre(d.pre); stuck = 0; } else if (d.a) { release('我先呼吸一下。'); ACT[d.a][1](); } else if (d.v) setView(d.v); else if (d.w) { vis[d.w] = !vis[d.w]; drawTop(); } else if (d.d) set(d.d, S[d.d] + d.s * SL[d.d][3]);
+  if (d.q) { const y = $('rep').scrollTop; Q1.my[d.q] = d.y; Q1.msg = ''; drawQC(); $('rep').scrollTop = y; return; } else if (d.fix) { const y = $('rep').scrollTop; if (d.fix === 'rec') Q1.rec = 1; else { Q1.side = !Q1.side; paint(Q1); } drawQC(); $('rep').scrollTop = y; return; } else if (d.again) { const o = again; $('dlg').close(); Q1 = o; Q1.msg = ''; $('film').replaceChildren(Q1.cv); drawQC(); $('dlg').showModal(); $('rep').scrollTop = 0; return; } else if (d.end) { endQC(d.end === 'up'); return; } else if (d.leave) { talk(LEAVE); return; } else if (d.st) goStep(+d.st); else if (d.t) { tab = d.t; $('body').scrollTop = 0; } else if (d.pre) { release('我先呼吸一下。'); usePre(d.pre); stuck = 0; } else if (d.a) { release('我先呼吸一下。'); ACT[d.a][1](); } else if (d.v) setView(d.v); else if (d.w) { vis[d.w] = !vis[d.w]; drawTop(); } else if (d.d) set(d.d, S[d.d] + d.s * SL[d.d][3]);
   else if (d.exam) { $('dlg').close(); startExam(); return; } else if (d.quit) { if (!quitting) { quitting = 1; drawMode(); return; } X = null; quitting = 0; start(S.n); return; } else if (d.xnext) { $('dlg').close(); xstep(); return; } else if (d.pair) { $('dlg').close(); startNext(+d.pair); return; } else if (d.xend) { $('dlg').close(); X = null; start(0); return; }
   else if (d.next) { $('dlg').close(); start(ORDER[(ORDER.indexOf(S.n) + 1) % ORDER.length]); return; } else if (d.back) { $('dlg').close(); goStep(+d.back); } else if (d.go) { $('dlg').close(); start(+d.go); return; } else return; draw();
 });
@@ -800,9 +818,9 @@ function endQC(up) {
 $('dlg').addEventListener('cancel', e => e.preventDefault());
 const li = A => A.map(l => `<li><b class="${'bwg'[l[0]]}">${['要修正', '可改善', '正確'][l[0]]}</b><div><p>${l[1]}</p>${l[2] ? `<small>${l[2]}</small>` : ''}</div></li>`).join('');
 /* 計分：100 分起算，要修正扣 12、可改善扣 4、每重照一次扣 10，最低 0 分 */
-function score(L, H) { const all = [...H, ...L], n = g => all.filter(l => l[0] === g).length, ded = Object.values(S.ded), cut = ded.reduce((a, d) => a + d[1], 0); return { name: cname(), g: X ? XG().g : 0, shots: S.shots, ded, bad: all.filter(l => l[0] < 2).sort((a, b) => a[0] - b[0]).map(l => l.slice(0, 3)), pt: Math.max(0, 100 - PTS.bad * n(0) - PTS.fix * n(1) - PTS.redo * (S.shots - 1) - cut) }; }
-const dedTxt = w => w.ded.length || w.shots > 1 ? `<h2 class="sub">過程中的扣分</h2><ul class="ded">${w.ded.map(d => `<li><span>${STEPS[d[0]][0]}：${d[2]}</span><b>${d[1] ? `−${d[1]}` : '已達上限'}</b></li>`).join('')}${w.shots > 1 ? `<li><span>重照 ${w.shots - 1} 次</span><b>−${PTS.redo * (w.shots - 1)}</b></li>` : ''}</ul>` : '';
-const RULE = `每張 100 分起算。步驟沒做好就想往下一步，每項扣 ${PTS.small}–${PTS.miss} 分，每一步最多扣 ${PTS.cap} 分；最後結果的要修正扣 ${PTS.bad} 分，可改善扣 ${PTS.fix} 分，每重照一次扣 ${PTS.redo} 分。`;
+function score(L, H) { const all = [...H, ...L], n = g => all.filter(l => l[0] === g).length, ded = dedOf(all), cut = ded.reduce((a, d) => a + d[1], 0); return { name: cname(), g: X ? XG().g : 0, shots: S.shots, ded, bad: all.filter(l => l[0] < 2).sort((a, b) => a[0] - b[0]).map(l => l.slice(0, 3)), pt: Math.max(0, 100 - PTS.bad * n(0) - PTS.fix * n(1) - PTS.redo * (S.shots - 1) - cut) }; }
+const dedTxt = w => w.ded.length || w.shots > 1 ? `<h2 class="sub">過程中的扣分（後來有補做）</h2><ul class="ded">${w.ded.map(d => `<li><span>${STEPS[d[0]][0]}：${d[2]}</span><b>${d[1] ? `−${d[1]}` : '已達上限'}</b></li>`).join('')}${w.shots > 1 ? `<li><span>重照 ${w.shots - 1} 次</span><b>−${PTS.redo * (w.shots - 1)}</b></li>` : ''}</ul>` : '';
+const RULE = `每張 100 分起算。最後結果的要修正扣 ${PTS.bad} 分，可改善扣 ${PTS.fix} 分，每重照一次扣 ${PTS.redo} 分。當下漏掉、後來有補做的，每項只扣 ${PTS.small} 分，最多 ${PTS.cap} 分；同一項不重複扣。`;
 function show(film, html) { $('film').replaceChildren(...film); $('rep').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); $('rep').focus({ preventScroll: true }); $('rep').scrollTop = 0; $('dlg').scrollTop = 0; draw(); }
 const REDO = '<button data-back="3">重新擺位</button><button data-back="4">重新微調</button><button data-back="5">直接重照</button>';
 function examNote(head, sub, cv, done) { show(cv ? [cv] : [Object.assign(document.createElement('p'), { textContent: '沒有影像。' })], `<h2>${head}</h2><p class="note">${cname()}，第 ${S.shots} 次曝光。${sub}</p><div class="bt">${done ? `<button data-xnext="1" class="pri">${X.i + 1 >= X.q.length ? '看成績' : XG().k + 1 < XG().n ? '照下一張' : '下一題'}</button>` : REDO}</div>`); }
