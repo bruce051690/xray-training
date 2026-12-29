@@ -277,7 +277,7 @@ for (const [n, y, z] of [['T7', P.MARK.T7[1], 0], ['Iliac crest', 102, 0], ['Sym
 /* 畫面用的數值會平順追上設定值 */
 const A = {}, KEYS = ['base', 'ang', 'x', 'y', 'z', 'w', 'h', 'th', 'tx', 'tz', 'tray', 'wh', 'cz']; let J = null, Q = null, snap = 1; const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const lerp3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-const VIEWS = { all: ['全景'], pt: ['病人'], side: ['側面'], beam: ['管球視角'] }, orb = { th: .62, ph: 1.2, r: 540, c: [10, 95, 0] }, orbT = { ...orb };
+const VIEWS = { all: ['全景', '看整間 X 光室'], pt: ['病人', '靠近看病人的姿勢'], side: ['側面', '從旁邊看高度和角度'], beam: ['管球視角', '從管球看出去，用來對中心'] }, orb = { th: .62, ph: 1.2, r: 540, c: [10, 95, 0] }, orbT = { ...orb };
 function setView(v) {
   view = v; const wall = at() ? at() === 'wall' : S.base === 90;
   const o = { all: { th: .62, ph: 1.18, r: 540, c: [10, 95, 0] }, pt: C().head && wall ? { th: .8, ph: 1.3, r: 150, c: [-138, 155 * S.scale, 0] } : wall ? { th: .95, ph: 1.25, r: 270, c: [-120, 120, 0] } : { th: .5, ph: .85, r: 270, c: S.where === 't-sit' ? [120, 85, 25] : /knee|ankle/.test(C().detail) ? [140, 80, 0] : C().detail === 'skull' ? [45, 80, 0] : [90, 80, 0] }, side: wall ? { th: 0, ph: 1.5, r: 430, c: [-60, 115, 0] } : { th: 0, ph: 1.45, r: 380, c: [105, 95, 0] }, beam: {} }[v];
@@ -309,7 +309,7 @@ function frame() {
   const el = $('room'), W = el.clientWidth, Hh = el.clientHeight; if (R.W !== W || R.H !== Hh) { R.setSize(W, Hh, false); R.W = W; R.H = Hh; } cam.aspect = W / Hh;
   if (view === 'beam') { cam.up.set(...tb.up); cam.position.set(...tb.o); cam.lookAt(...V.add(tb.o, V.mul(tb.d, 200))); cam.fov = C().head && S.step > 2 ? 21 : 35; head.visible = false; }
   else { cam.up.set(0, 1, 0); const f = Math.max(1, 1.25 / cam.aspect), r = orb.r * f; cam.position.set(orb.c[0] + r * Math.sin(orb.ph) * Math.sin(orb.th), Math.max(6, orb.c[1] + r * Math.cos(orb.ph)), orb.c[2] + r * Math.sin(orb.ph) * Math.cos(orb.th)); cam.lookAt(...orb.c); cam.fov = 38; head.visible = true; }
-  cam.updateProjectionMatrix(); R.render(sc, cam);
+  cam.updateProjectionMatrix(); R.render(sc, cam); hud(s, tb);
 }
 const loop = () => { frame(); if (!window.HOLD) requestAnimationFrame(loop); };
 
@@ -491,7 +491,7 @@ function hear(raw) {
   return out.length ? out.join('') : '不好意思，我聽不太懂，可以再說清楚一點嗎？';
 }
 /* 流程分六步，順序依科內實務；畫面只說現在在哪一步，該說什麼由學生自己想 */
-const STEPS = [, ['確認', '病人剛走進 X 光室，你手上有檢查單。'], ['設備', '病人先在旁邊等。直接拖動機器，把管球左右對到立架中央，並拉遠留空間讓病人站。高度和 SID 等病人站好再微調。'], ['擺位', '請病人到正確的位置，擺好姿勢。'], ['微調', ''], ['曝光', '你已回到操作室，門已關上，可以用對講機跟病人說話。'], ['QC', '看片並完成 QC，再上傳 PACS。']];
+const STEPS = [, ['確認病人身分', '病人剛走進 X 光室。在下面打字問病人，確認是本人，要照的部位也和檢查單一樣。'], ['調整設備', '病人先在旁邊等。在畫面上直接拖動機器，或用下面的滑桿，把管球左右對到立架中央，並拉遠留空間讓病人站。高度和 SID 等病人站好再微調。'], ['病人擺位', '在下面打字告訴病人要到哪裡、怎麼擺姿勢，病人會照你說的做。'], ['微調對位', ''], ['選劑量與曝光', '你已回到操作室，門已關上。先選劑量，再用對講機跟病人說話，最後按曝光。'], ['檢查影像', '看片並完成 QC，再上傳 PACS。']];
 const talk4 = () => S.step === 4 && C().id === 'chest';   // Chest 在微調時還要請病人抬下巴
 /* 微調時病人擋住片匣，看不到管球中心有沒有跑掉，所以鎖住管球的左右；高度、SID 和床的長軸方向仍可調。
    片匣放在床面上的四肢檢查看得到片匣的十字，不鎖 */
@@ -549,7 +549,7 @@ function drawPt() {
   $('trayn').hidden = !(trayUse() && S.base === 0 && (n === 2 || n === 3)); $('trayn').textContent = TRAYTX;
   $('offbox').hidden = !w || n > 3; $('offbt').textContent = offTxt(); $('ptbar').hidden = $('stbox').hidden && $('offbox').hidden;
   if (n === 2 && w) $('where').textContent = `病人已經${w === 'table' ? '在床上' : '站在立架前'}。設備還要大幅移動時，先請病人${w === 'table' ? '下床' : '到旁邊'}，避免撞到，調好再請病人過來。`;
-  if (n > 3 && !w) $('where').textContent = '病人還在旁邊等。按上面的「擺位」，請病人就位。';
+  if (n > 3 && !w) $('where').textContent = '病人還在旁邊等。按上面的「病人擺位」，請病人就位。';
 }
 const fldL = l => /^照野還沒有調整/.test(l[1]);
 function drawStuck() { if (stuck === 5 && S.step === 5 && !S.pre) { $('must').hidden = false; $('must').innerHTML = '<b>還沒有選擇劑量</b>'; return; } if (redoMsg()) { $('must').hidden = false; $('must').innerHTML = redoMsg(); return; } const L = stuck === 4 && S.step === 4 ? lacks(4).filter(fldL) : []; if (!L.length) stuck = 0; const m = $('must'); m.hidden = !L.length; if (L.length) m.innerHTML = `<b>曝光前還有一件事</b><ul>${L.map(l => `<li>${l[1]}${!X && l[2] ? `<small>${l[2]}</small>` : ''}</li>`).join('')}</ul>`; }
@@ -598,7 +598,7 @@ const sl = a => a.map(k => `<div class="sl"><label for="s-${k}"><span id="n-${k}
 const TABS = { 2: { tube: '管球', eq: '立架／床台' }, 4: { fine: '微調', exp: '照野', tube: '管球', eq: '立架／床台' } };
 $('body').innerHTML = `<div id="must" role="alert" hidden></div><div id="ptbar"><div id="stbox" hidden><p id="sttx">病人還沒繫防跌固定帶，站不穩時可能往後倒。</p>${bt(['strap'])}</div><div id="offbox" hidden><button id="offbt" data-leave="1"></button></div></div><p id="where" class="note"></p><p id="trayn" role="status" hidden></p><div id="tabs" class="tabs" role="group" aria-label="設備"></div>
 <section id="t-con"><h2>選擇劑量</h2><div class="pre">${Object.entries(PRE).map(([k, v]) => `<button data-pre="${k}">${v[0]}</button>`).join('')}</div><p class="note" id="prenote"></p></section><section id="t-pt"><div id="log" role="log" aria-label="對話紀錄"></div></section>
-<div id="lock" hidden><p id="locktx"></p><button data-st="2">回「設備」調整，或請病人先離開</button></div><section id="t-fine"><div id="fine"></div>${sl(['off'])}<p class="note" id="fnote"></p><div id="hp"><h2>用手協助病人調整</h2>${sl(['hd', 'ht', 'chin', 'obl', 'toe', 'kf', 'hrot'])}</div></section>
+<div id="lock" hidden><p id="locktx"></p><button data-st="2">回「調整設備」，或請病人先離開</button></div><section id="t-fine"><div id="fine"></div>${sl(['off'])}<p class="note" id="fnote"></p><div id="hp"><h2>用手協助病人調整</h2>${sl(['hd', 'ht', 'chin', 'obl', 'toe', 'kf', 'hrot'])}</div></section>
 <section id="t-tube"><div id="turnto"><h2>管球朝向</h2>${bt(['b90', 'b0'])}</div><h2>位置與角度</h2><div id="h-tube">${sl(['ang', 'x', 'y', 'z'])}</div><p class="note">管球打角度後，中心線落在片匣上的位置會跟著偏移，片匣要跟著調整。SID 沿中心線計算。</p></section>
 <section id="t-eq"><h2>立式攝影架</h2><div id="h-wall">${sl(['wh'])}</div><h2>床台</h2><div id="h-table">${sl(['tray', 'cz', 'th', 'tx', 'tz'])}</div><h2>片匣位置</h2>${bt(['top1', 'top0'])}<p class="note">床下片匣裝在床台，移動床面時不會跟著動；放在床面上的片匣會跟著床面走。對中心：床下片匣把手上的白線、立架外框的刻度，都要和管球打出的紅線對齊；放在床面上的片匣，用光照野的十字線對片匣的白色十字。橘色框是片匣的實際位置（考試時不顯示）。</p></section>
 <section id="t-exp"><h2>光照野大小（在片匣平面）</h2>${sl(['w', 'h'])}<p class="note">影像範圍就是光照野的範圍，只要照野沒有超出橘色的片匣框。</p></section>`;
@@ -629,15 +629,15 @@ function startNext(n) { const f = C().id; vis.mark = 0; S = carry(n); S.from = f
 /* 體表定位線：進入微調自動打開；考試在微調之前不能看 */
 const marks = () => !!vis.mark && (!X || S.step > 3);
 function drawTop() { $('show').hidden = !!X && S.step < 4;
-  $('views').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button data-v="${k}" aria-pressed="${view === k}">${v[0]}</button>`).join('');
+  $('views').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button data-v="${k}" aria-pressed="${view === k}">${v[0]}</button>`).join('') + (X ? '' : '<button data-tour="1" id="tourbt">操作教學</button>') + `<p id="vcap">${VIEWS[view][0]}：${VIEWS[view][1]}</p>`;
   $('show').innerHTML = [['ray', '顯示中心線和片匣'], ['mark', '顯示體表定位線']].filter(([k]) => !X || k === 'mark').map(([k, v]) => `<button data-w="${k}" aria-pressed="${!!vis[k]}">${v}</button>`).join('');
 }
 function draw() {
   const c = C(); $('sheet').innerHTML = `<b>${cname()}</b><p><span class="how">${how(c)}</span>部位 ${c.part}</p>${orderOf().length > 1 ? `<p>這張單照 ${orderOf().map(i => CASES[idx(i)].name).join('、')}</p>` : ''}<p class="pid"><b>${c.who}</b>${c.sex}，${ageOf(c)} 歲<br>生日 ${dobTxt(c)}</p>`;
-  drawMode(); drawStuck(); { const ok = S.step === 1 && !lacks(1).length, n = $('next'); n.hidden = S.step > 4; n.className = ok ? 'ok' : ''; const nod = S.step === 1 && S.nod && !X; n.textContent = nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? '確認完成，請按下面的「下一步：設備」' : S.step < 5 ? `做好後，按下面的「下一步：${STEPS[S.step + 1][0]}」` : ''; $('fire').classList.toggle('go', ok); } $('show').hidden = !!X && S.step < 4; const tb = TABS[S.step]; if (tb && !tb[tab]) tab = Object.keys(tb)[0]; layout();
+  drawMode(); drawStuck(); { const ok = S.step === 1 && !lacks(1).length, n = $('next'); n.hidden = S.step > 4; n.className = ok ? 'ok' : ''; const nod = S.step === 1 && S.nod && !X; n.textContent = nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? `確認完成，請按下面的「下一步：${STEPS[2][0]}」` : S.step < 5 ? `做好後，按下面的「下一步：${STEPS[S.step + 1][0]}」` : ''; $('fire').classList.toggle('go', ok); } $('show').hidden = !!X && S.step < 4; const tb = TABS[S.step]; if (tb && !tb[tab]) tab = Object.keys(tb)[0]; layout();
   $('tabs').innerHTML = tb ? Object.entries(tb).map(([k, v]) => `<button data-t="${k}" aria-pressed="${k === tab}">${v}</button>`).join('') : ''; for (const k of ['fine', 'tube', 'eq', 'exp']) $('t-' + k).hidden = !tb || k !== tab;
-  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = S.step === 2 && C().st === 'table' ? `病人先在旁邊等。直接拖動機器，把管球和片匣的中心對好${lies(C()) ? '，管球拉高，留空間讓病人躺上去' : ''}。` : STEPS[S.step][1] || fineTxt(); drawPt();
-  $('steps').innerHTML = STEPS.slice(1).map((x, i) => `<button data-st="${i + 1}" id="st-${i + 1}" ${S.step === i + 1 ? 'aria-current="step"' : ''} class="${i + 1 < S.step ? 'past' : ''}"><i>${i + 1}</i>${x[0]}</button>`).join('');
+  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = S.step === 2 && C().st === 'table' ? `病人先在旁邊等。在畫面上直接拖動機器，或用下面的滑桿，把管球和片匣的中心對好${lies(C()) ? '，管球拉高，留空間讓病人躺上去' : ''}。` : STEPS[S.step][1] || fineTxt(); drawPt();
+  $('steps').innerHTML = STEPS.slice(1).map((x, i) => `<button data-st="${i + 1}" id="st-${i + 1}" ${S.step === i + 1 ? 'aria-current="step"' : ''} class="${i + 1 < S.step ? 'past' : ''}"><i>${i + 1}</i><span>${x[0]}</span></button>`).join('');
   document.querySelectorAll('[data-a]').forEach(b => { const f = ACT[b.dataset.a][2]; if (f) b.setAttribute('aria-pressed', !!f()); });
   document.querySelectorAll('[data-pre]').forEach(b => b.setAttribute('aria-pressed', S.pre === b.dataset.pre)); $('prenote').textContent = S.pre ? `${PRE[S.pre][0]}：${S.kvp} kVp、${MAS[S.mi]} mAs` : '依照射部位選一個，再下呼吸指令。';
   for (const k in SL) { $('s-' + k).value = S[k]; $('n-' + k).textContent = slN(k); $('o-' + k).textContent = /^(hd|ht|chin)$/.test(k) ? headTxt(k) : k === 'toe' && (S.where === 't-lat' || S.out) ? (X ? '' : S.toe ? `${S.toe > 0 ? '往前倒' : '往後仰'} ${Math.abs(S.toe)}°` : '正側面') : k === 'hrot' ? (X ? '' : S.hrot === 0 ? '手掌平放' : S.hrot === 90 ? '正側面' : S.hrot + '°') : k === 'kf' ? S.kf + '°' : k === 'toe' ? (S.toe > 0 ? '內轉 ' : S.toe < 0 ? '外轉 ' : '') + Math.abs(S.toe) + '°' : k === 'obl' ? S.obl + '°' : k === 'ang' ? angT(S.ang) : k === 'mi' ? MAS[S.mi] + ' mAs' : `${S[k]} ${SL[k][4]}`; }
@@ -647,7 +647,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.form?.dataset.qs) return; if (Q1 && $('qtxt')) Q1.txt = $('qtxt').value;
   if (d.skip) { Q1.wait = 0; $('film').replaceChildren(Q1.cv); drawQC(); $('rep').scrollTop = 0; return; } else if (d.ask) { const y = $('rep').scrollTop; qAsk(d.ask); drawQC(); $('rep').scrollTop = y; return; }
-  if (d.q) { const y = $('rep').scrollTop; Q1.my[d.q] = d.y; Q1.msg = ''; drawQC(); $('rep').scrollTop = y; return; } else if (d.fix) { const y = $('rep').scrollTop; if (d.fix === 'rec') Q1.rec = 1; else { Q1.side = !Q1.side; paint(Q1); } drawQC(); $('rep').scrollTop = y; return; } else if (d.again) { const o = again; $('dlg').close(); Q1 = o; Q1.msg = ''; $('film').replaceChildren(Q1.cv); drawQC(); $('dlg').showModal(); $('rep').scrollTop = 0; return; } else if (d.end) { endQC(d.end === 'up'); return; } else if (d.leave) { talk(LEAVE); return; } else if (d.st) goStep(+d.st); else if (d.t) { tab = d.t; $('body').scrollTop = 0; } else if (d.pre) { release('我先呼吸一下。'); usePre(d.pre); stuck = 0; } else if (d.a) { release('我先呼吸一下。'); ACT[d.a][1](); } else if (d.v) setView(d.v); else if (d.w) { vis[d.w] = !vis[d.w]; drawTop(); } else if (d.d) set(d.d, S[d.d] + d.s * SL[d.d][3]);
+  if (d.q) { const y = $('rep').scrollTop; Q1.my[d.q] = d.y; Q1.msg = ''; drawQC(); $('rep').scrollTop = y; return; } else if (d.fix) { const y = $('rep').scrollTop; if (d.fix === 'rec') Q1.rec = 1; else { Q1.side = !Q1.side; paint(Q1); } drawQC(); $('rep').scrollTop = y; return; } else if (d.again) { const o = again; $('dlg').close(); Q1 = o; Q1.msg = ''; $('film').replaceChildren(Q1.cv); drawQC(); $('dlg').showModal(); $('rep').scrollTop = 0; return; } else if (d.end) { endQC(d.end === 'up'); return; } else if (d.tour) { startTour(); return; } else if (d.leave) { talk(LEAVE); return; } else if (d.st) goStep(+d.st); else if (d.t) { tab = d.t; $('body').scrollTop = 0; } else if (d.pre) { release('我先呼吸一下。'); usePre(d.pre); stuck = 0; } else if (d.a) { release('我先呼吸一下。'); ACT[d.a][1](); } else if (d.v) setView(d.v); else if (d.w) { vis[d.w] = !vis[d.w]; drawTop(); } else if (d.d) set(d.d, S[d.d] + d.s * SL[d.d][3]);
   else if (d.exam) { $('dlg').close(); startExam(); return; } else if (d.quit) { if (!quitting) { quitting = 1; drawMode(); return; } X = null; quitting = 0; start(S.n); return; } else if (d.xnext) { $('dlg').close(); xstep(); return; } else if (d.pair) { $('dlg').close(); startNext(+d.pair); return; } else if (d.xend) { $('dlg').close(); X = null; start(0); return; }
   else if (d.next) { $('dlg').close(); start(ORDER[(ORDER.indexOf(S.n) + 1) % ORDER.length]); return; } else if (d.back) { $('dlg').close(); goStep(+d.back); } else if (d.go) { $('dlg').close(); start(+d.go); return; } else return; draw();
 });
@@ -846,7 +846,57 @@ function report(L, cvs, q) {
 }
 $('ask').onsubmit = e => { e.preventDefault(); const v = $('cmd').value.trim(); if (!v) return; $('cmd').value = ''; talk(v); };
 $('fire').onclick = () => { if (busy) return; if (S.step < 5) { goStep(S.step + 1); draw(); return; } if (!S.pre) { stuck = 5; $('body').scrollTop = 0; draw(); return; } if (redoMsg()) { $('body').scrollTop = 0; draw(); $('cmd').focus(); return; } busy = 1; $('fire').textContent = '曝光中…'; setTimeout(() => { try { expose(); } finally { busy = 0; fireText(); } }, 60); };
-window.SIM = { set, locked, toStep, preOf, usePre, SK, lamp, cam, pt, inFieldOf, slab, goStep, lacks, score, startExam, startNext, idx, orbT, get Q1() { return Q1; }, get X() { return X; }, CASES, bopt, talk, toScr, V, get parts() { return { head, wallB, topG, trayG, mast, grip, col }; }, get S() { return S; }, start, draw, frame, setView, vis, hit, irOf, tubeOf, poseOf, toRoom };
-const boot = d => { if (d?.S?.v === 10) { S = { ...fresh(d.S.n), ...d.S }; X = d.X && !d.X.fin ? d.X : null; if (S.step > 5) { S.step = 5; if (X && X.res.length > X.i) { X.i++; if (X.i < X.q.length) S = XG().k ? carry(idx(XG().id)) : fresh(idx(XG().id)); else { X.i--; setTimeout(finish); } } } S.w = Math.min(IR, S.w); S.h = Math.min(IR, S.h); if (S.step > 2 && !seeIR() && Math.abs(S.z) > MID) S.step = 2; tab = d.tab; vis = d.vis; S.hold = 0; S.ph = ''; log = d.log || []; $('cmd').value = d.d || ''; } drawTop(); draw(); loop(); };
+
+/* ---------- 操作教學 ---------- */
+/* 管球角度示意：調整角度時畫出 0° 基準線、目前的中心線，以及往哪邊是向頭、向足 */
+let angAt = 0, angWas = 0;
+function hud(s, tb) {
+  if (S.ang !== angWas) { angWas = S.ang; angAt = Date.now(); }
+  const on = view !== 'beam' && !$('dlg').open && (tour && TOUR[tour.i].hud || Date.now() - angAt < 4000 && (S.step === 2 || S.step === 4)), g = $('hud'); g.style.display = on || tour && TOUR[tour.i].spot ? '' : 'none';
+  const px = p => { const q = toScr(p); return [q[0].toFixed(1), q[1].toFixed(1)]; };
+  let h = '';
+  if (on) {
+    const L = innerWidth <= 860 ? 62 : 95, dir = a => { const q = (s.base + a) * D; return [-Math.sin(q), -Math.cos(q), 0]; }, at = (a, l = L) => px(V.add(tb.o, V.mul(dir(a), l))), o = px(tb.o), arc = (a, b, l) => { const n = Math.max(2, Math.ceil(Math.abs(b - a) / 3)); return Array.from({ length: n + 1 }, (_, i) => at(a + (b - a) * i / n, l).join()).join(' '); }, lb = (a, t) => { const q = at(a, L + 8); return `<text x="${q[0]}" y="${q[1]}">${t}</text>`; };
+    h = `<polyline class="rng" points="${arc(-35, 35, L)}"/><line class="zero" x1="${o[0]}" y1="${o[1]}" x2="${at(0)[0]}" y2="${at(0)[1]}"/><line class="now" x1="${o[0]}" y1="${o[1]}" x2="${at(s.ang)[0]}" y2="${at(s.ang)[1]}"/><polyline class="now" points="${arc(0, s.ang, L * .55)}"/>${lb(35, '向頭 ＋')}${lb(-35, '向足 −')}`;
+  }
+  if (tour && TOUR[tour.i].spot) { const q = px(V.add(tb.o, V.mul(tb.d, -6))); h += `<circle class="spot" cx="${q[0]}" cy="${q[1]}" r="46"/>`; }
+  if (g.k !== h) { g.k = h; g.innerHTML = h; }
+}
+/* 每一課：t 標題、d 說明、el 要圈出來的地方、room 是否在 3D 畫面操作、go 開始時的準備、ok 做到了沒有、yes 做到後的說明 */
+let tour = null;
+const seen = v => { try { if (v) localStorage.setItem('xray-room-tour', '1'); else return !!localStorage.getItem('xray-room-tour'); } catch { return false; } };
+const TOUR = [
+  { t: '歡迎來到 X 光室', d: '你是放射師。病人拿著檢查單進來，你要調整機器、請病人擺好姿勢，拍出一張合格的 X 光片。第一次玩，先花兩分鐘學操作。' },
+  { t: '先看檢查單', d: '這裡寫著要照什麼、站著還是躺著照，還有病人的姓名和生日。', el: '#sheet' },
+  { t: '拍一張片子有六步', d: '確認病人身分、調整設備、病人擺位、微調對位、選劑量與曝光、檢查影像。做完一步，就按最下面的「下一步」。忘記什麼，可以點上面的步驟回去補做。', el: '#steps' },
+  { t: '換角度看', d: '這四個按鈕換的是你看的位置，機器和病人都不會動。全景看整間，病人看姿勢，側面看高度和角度，管球視角用來對中心。<b>按「管球視角」試試看。</b>', el: '#views', room: 1, go: () => setView('all'), ok: () => view === 'beam', yes: '這就是從管球看出去的畫面，亮的地方是照野。' },
+  { t: '轉動和放大畫面', d: '<b>在空白的地方按住拖動，畫面會跟著轉。</b>電腦用滑鼠滾輪放大縮小，手機用兩隻手指。', room: 1, go: () => { setView('all'); tour.o = [orbT.th, orbT.ph, orbT.r]; }, ok: () => tour.o.some((v, i) => Math.abs(v - [orbT.th, orbT.ph, orbT.r][i]) > (i === 2 ? 15 : .08)), yes: '轉亂了沒關係，按「全景」就會回到原位。' },
+  { t: '跟病人說話', d: '病人會照你打的字回答和動作，意思對就可以，不用一字不差。<b>輸入「請告訴我你的姓名和生日」，再按「說」。</b>', el: '#ask', go: () => { S.step = 1; log = []; }, ok: () => log.some(l => l[0]), yes: '病人回答了。擺姿勢也是用說的，例如「請面向板子」。' },
+  { t: '把管球轉向立架', d: '站著照用立架，躺著照用床台，管球要先轉到對的那一邊。<b>這位病人要站著照，按「轉向立架」。</b>', el: '#a-b90', go: () => { S.step = 2; tab = 'tube'; S.base = 0; setView('all'); }, ok: () => S.base === 90, yes: '管球轉過去了。紅線是中心線，代表 X 光打到哪裡。' },
+  { t: '拖動機器', d: '管球、立架和床台都可以直接用拖的。<b>按住黃圈裡的管球，往上下或左右拖。</b>', spot: 1, room: 1, go: () => { S.step = 2; S.base = 90; tab = 'tube'; setView('side'); tour.o = [S.x, S.y, S.z]; }, ok: () => Math.abs(S.x - tour.o[0]) + Math.abs(S.y - tour.o[1]) + Math.abs(S.z - tour.o[2]) > 4, yes: '拖的時候會顯示目前的數值。右邊的滑桿也能調，按＋和－可以一格一格動。', yesM: '拖的時候會顯示目前的數值。下面的滑桿也能調，按＋和－可以一格一格動。' },
+  { t: '管球轉角度', d: '有些檢查要讓 X 光斜斜地打。往＋是向頭，往－是向足，0° 是正對片匣。<b>把「管球角度」拉到向頭 15° 左右。</b>', hud: 1, el: () => $('s-ang').closest('.sl'), go: () => { S.step = 2; S.base = 90; S.ang = 0; S.y = S.wh = 128; tab = 'tube'; setView('side'); if (innerWidth <= 860) orbT.c = [-20, 88, 0]; }, ok: () => S.ang >= 10, yes: '虛線是 0°，橘線是現在的方向。角度一變，打到的位置也會跑，所以要再調高度對回來。不需要角度的檢查，記得回到 0°。' },
+  { t: '調立架和床台', d: '立架高度、床台高度和片匣位置都在另一頁。<b>按「立架／床台」。</b>', el: '#tabs', go: () => { S.step = 2; S.ang = 0; tab = 'tube'; setView('all'); }, ok: () => tab === 'eq', yes: '往下捲可以看到全部的滑桿。' },
+  { t: '可以開始了', d: '先從 Chest PA 練習，熟了再做模擬考試。忘記怎麼操作，隨時按畫面上方的「操作教學」再看一次。', el: '#tourbt', room: 1 }
+];
+function startTour(first) {
+  if (X || tour) return; const keep = first ? null : { S, log, tab, vis: { ...vis }, view };
+  start(0); tour = { i: 0, keep, done: 0 }; document.body.classList.add('touring'); lesson(0);
+}
+function endTour(fresh1) {
+  const k = tour.keep; tour = null; seen(1); document.body.classList.remove('touring'); document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl')); $('coach').hidden = true;
+  if (k && !fresh1) { S = k.S; log = k.log; tab = k.tab; Object.assign(vis, k.vis); Q = null; setView(k.view); draw(); } else start(0);
+}
+function lesson(i) { tour.i = i; tour.done = 0; $('say').textContent = ''; const l = TOUR[i]; l.go?.(); draw(); $('body').scrollTop = 0; coach(); $('coach').focus({ preventScroll: true }); }
+function coach() {
+  const l = TOUR[tour.i], n = TOUR.length - 1, last = tour.i === n, el = typeof l.el === 'function' ? l.el() : l.el && document.querySelector(l.el), c = $('coach'), phone = innerWidth <= 860;
+  document.querySelectorAll('.hl').forEach(e => e !== el && e.classList.remove('hl')); if (el && !el.classList.contains('hl')) { el.classList.add('hl'); el.scrollIntoView({ block: 'nearest' }); }
+  c.hidden = false; c.className = l.room ? 'low' : '';
+  c.innerHTML = `${tour.i ? `<small>${tour.i}／${n}</small>` : ''}<h2>${l.t}</h2><p>${tour.done ? `<b class="yes">做到了！</b>${phone && l.yesM || l.yes}` : l.d}</p><div class="bt">${tour.i === 0 ? '<button data-tnext="1" class="pri">開始教學</button><button data-tend="1">直接練習</button>' : last ? '<button data-tend="1" class="pri">開始練習</button>' + (tour.keep ? '<button data-tend="2">回到剛才的進度</button>' : '') : `<button data-tnext="1" class="${!l.ok || tour.done ? 'pri' : ''}">${!l.ok || tour.done ? '繼續' : '跳過這項'}</button>${tour.i > 1 ? '<button data-tprev="1">上一項</button>' : ''}<button data-tend="2">結束教學</button>`}</div>`;
+}
+/* 每次畫面更新後檢查這一課做到了沒有 */
+setInterval(() => { if (!tour) return; const l = TOUR[tour.i]; if (l.ok && !tour.done && !drag && l.ok()) { tour.done = 1; coach(); } }, 150);
+$('coach').addEventListener('click', e => { const d = e.target.closest('button')?.dataset; if (!d || !tour) return; e.stopPropagation(); if (d.tnext) lesson(tour.i + 1); else if (d.tprev) lesson(tour.i - 1); else endTour(d.tend === '1' && tour.i > 0); });
+window.SIM = { startTour, endTour, TOUR, get tour() { return tour; }, set, locked, toStep, preOf, usePre, SK, lamp, cam, pt, inFieldOf, slab, goStep, lacks, score, startExam, startNext, idx, orbT, get Q1() { return Q1; }, get X() { return X; }, CASES, bopt, talk, toScr, V, get parts() { return { head, wallB, topG, trayG, mast, grip, col }; }, get S() { return S; }, start, draw, frame, setView, vis, hit, irOf, tubeOf, poseOf, toRoom };
+const boot = d => { if (d?.S?.v === 10) { S = { ...fresh(d.S.n), ...d.S }; X = d.X && !d.X.fin ? d.X : null; if (S.step > 5) { S.step = 5; if (X && X.res.length > X.i) { X.i++; if (X.i < X.q.length) S = XG().k ? carry(idx(XG().id)) : fresh(idx(XG().id)); else { X.i--; setTimeout(finish); } } } S.w = Math.min(IR, S.w); S.h = Math.min(IR, S.h); if (S.step > 2 && !seeIR() && Math.abs(S.z) > MID) S.step = 2; tab = d.tab; vis = d.vis; S.hold = 0; S.ph = ''; log = d.log || []; $('cmd').value = d.d || ''; } drawTop(); draw(); loop(); if (d?.S?.v !== 10 && !seen()) startTour(1); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }
