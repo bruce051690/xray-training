@@ -491,7 +491,7 @@ function hear(raw) {
   return out.length ? out.join('') : '不好意思，我聽不太懂，可以再說清楚一點嗎？';
 }
 /* 流程分六步，順序依科內實務；畫面只說現在在哪一步，該說什麼由學生自己想 */
-const STEPS = [, ['確認病人身分', ''], ['調整設備', '病人先在旁邊等。在畫面上直接拖動機器，或用下面的滑桿，把管球左右對到立架中央，並拉遠留空間讓病人站。高度和 SID 等病人站好再微調。'], ['病人擺位', '在下面打字告訴病人要到哪裡、怎麼擺姿勢，病人會照你說的做。'], ['微調對位', ''], ['選劑量與曝光', '你已回到操作室，門已關上。先選劑量，再用對講機跟病人說話，最後按曝光。'], ['檢查影像', '看片並完成 QC，再上傳 PACS。']];
+const STEPS = [, ['確認病人身分'], ['調整設備'], ['病人擺位'], ['微調對位'], ['選劑量與曝光'], ['檢查影像']];   // 各步驟不寫說明，讓學生自己想該做什麼；操作方式放在操作教學
 const talk4 = () => S.step === 4 && C().id === 'chest';   // Chest 在微調時還要請病人抬下巴
 /* 微調時病人擋住片匣，看不到管球中心有沒有跑掉，所以鎖住管球的左右；高度、SID 和床的長軸方向仍可調。
    片匣放在床面上的四肢檢查看得到片匣的十字，不鎖 */
@@ -505,7 +505,6 @@ const lockTxt = () => S.base ? '管球左右已鎖定，因為病人擋住片匣
 const LEAVE = '請先離開，到旁邊等一下';
 const offTxt = () => at() === 'table' ? '請病人先下床' : '請病人先到旁邊';
 const lies = c => c.st === 'table' && !c.hand && !/^ank/.test(c.id);   // 病人要整個躺到床上的檢查
-const fineTxt = () => talk4() ? '先調立架高度、管球高度和 SID。調好後，可以在下面請病人配合調整姿勢，再調整照野。' : S.base ? '拖動機器或用滑桿微調立架高度、管球高度和 SID，再調整照野。' : '先調床台高度，再移動床面讓部位對到中心線，然後把管球降到正確的 SID，最後調整照野。';
 /* 不逐步放行，只有照野沒調過不能曝光。來得及補做的都不扣分，下面兩個時間點還沒做好才記下來：
    病人就位時設備還沒調好；曝光時還沒問懷孕、沒核對或沒繫固定帶。身分和檢查單在就位後才核對，另由 idLate、partLate 判斷 */
 const MID = 2;   // 設備步驟管球左右的容許誤差（cm），放行後自動歸中
@@ -610,7 +609,7 @@ function layout() {
   const k = S.step === 4 ? 'f' + S.base : 'home'; if (k === lay) return; lay = k; for (const h in HOME) HOME[h].forEach(x => $(h).append(row(x)));
   if (S.step === 4) (S.base ? ['wh', 'y', 'x'] : ['tx', 'tz']).forEach(x => $('fine').append(row(x)));
   for (const h in HOME) $(h).previousElementSibling.hidden = !$(h).children.length;
-  $('fnote').textContent = S.base ? '立架和管球要一起對到同一個高度，再把管球推到正確的 SID。' : S.top ? '床面帶著病人和床面上的片匣移動，管球不動。' : '床面帶著病人移動，管球和床下片匣不動。';
+  $('fnote').textContent = S.base ? '' : S.top ? '床面帶著病人和床面上的片匣移動，管球不動。' : '床面帶著病人移動，管球和床下片匣不動。';
 }
 let quitting = 0;
 function drawMode() {
@@ -635,14 +634,14 @@ function drawTop() { $('show').hidden = !!X && S.step < 4;
 function draw() {
   const c = C(); $('sheet').innerHTML = `<b>${cname()}</b><p><span class="how">${how(c)}</span>部位 ${c.part}</p>${orderOf().length > 1 ? `<p>這張單照 ${orderOf().map(i => CASES[idx(i)].name).join('、')}</p>` : ''}<p class="pid"><b>${c.who}</b>${c.sex}，${ageOf(c)} 歲<br><span class="dob">生日 ${dobTxt(c)}</span></p>`;
   { const b = document.body.classList; b.toggle('exam', !!X); b.toggle('s2', S.step > 1); b.toggle('talks', !TABS[S.step]); b.toggle('talked', !TABS[S.step] && !!log.length && !(S.step > 3 && !at())); }
-  drawMode(); drawStuck(); { const ok = S.step === 1 && !lacks(1).length, n = $('next'); n.hidden = S.step > 4; n.className = ok ? 'ok' : ''; const nod = S.step === 1 && S.nod && !X; n.textContent = nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? `確認完成，請按下面的「下一步：${STEPS[2][0]}」` : S.step < 5 ? `做好後，按下面的「下一步：${STEPS[S.step + 1][0]}」` : ''; $('fire').classList.toggle('go', ok); } $('show').hidden = !!X && S.step < 4; const tb = TABS[S.step]; if (tb && !tb[tab]) tab = Object.keys(tb)[0]; layout();
+  drawMode(); drawStuck(); { const ok = S.step === 1 && !lacks(1).length, n = $('next'); n.hidden = !ok; n.className = ok ? 'ok' : ''; n.textContent = ok ? `確認完成，請按下面的「下一步：${STEPS[2][0]}」` : ''; $('fire').classList.toggle('go', ok); } $('show').hidden = !!X && S.step < 4; const tb = TABS[S.step]; if (tb && !tb[tab]) tab = Object.keys(tb)[0]; layout();
   $('tabs').innerHTML = tb ? Object.entries(tb).map(([k, v]) => `<button data-t="${k}" aria-pressed="${k === tab}">${v}</button>`).join('') : ''; for (const k of ['fine', 'tube', 'eq', 'exp']) $('t-' + k).hidden = !tb || k !== tab;
-  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = S.step === 2 && C().st === 'table' ? `病人先在旁邊等。在畫面上直接拖動機器，或用下面的滑桿，把管球和片匣的中心對好${lies(C()) ? '，管球拉高，留空間讓病人躺上去' : ''}。` : S.step === 4 ? fineTxt() : STEPS[S.step][1]; drawPt();
+  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = ''; drawPt();
   $('steps').innerHTML = STEPS.slice(1).map((x, i) => `<button data-st="${i + 1}" id="st-${i + 1}" ${S.step === i + 1 ? 'aria-current="step"' : ''} class="${i + 1 < S.step ? 'past' : ''}"><i>${i + 1}</i><span>${x[0]}</span></button>`).join('');
   document.querySelectorAll('[data-a]').forEach(b => { const f = ACT[b.dataset.a][2]; if (f) b.setAttribute('aria-pressed', !!f()); });
-  document.querySelectorAll('[data-pre]').forEach(b => b.setAttribute('aria-pressed', S.pre === b.dataset.pre)); $('prenote').textContent = S.pre ? `${PRE[S.pre][0]}：${S.kvp} kVp、${MAS[S.mi]} mAs` : '依照射部位選一個，再下呼吸指令。';
+  document.querySelectorAll('[data-pre]').forEach(b => b.setAttribute('aria-pressed', S.pre === b.dataset.pre)); $('prenote').textContent = S.pre ? `${PRE[S.pre][0]}：${S.kvp} kVp、${MAS[S.mi]} mAs` : '';
   for (const k in SL) { $('s-' + k).value = S[k]; $('n-' + k).textContent = slN(k); $('o-' + k).textContent = /^(hd|ht|chin)$/.test(k) ? headTxt(k) : k === 'toe' && (S.where === 't-lat' || S.out) ? (X ? '' : S.toe ? `${S.toe > 0 ? '往前倒' : '往後仰'} ${Math.abs(S.toe)}°` : '正側面') : k === 'hrot' ? (X ? '' : S.hrot === 0 ? '手掌平放' : S.hrot === 90 ? '正側面' : S.hrot + '°') : k === 'kf' ? S.kf + '°' : k === 'toe' ? (S.toe > 0 ? '內轉 ' : S.toe < 0 ? '外轉 ' : '') + Math.abs(S.toe) + '°' : k === 'obl' ? S.obl + '°' : k === 'ang' ? angT(S.ang) : k === 'mi' ? MAS[S.mi] + ' mAs' : `${S[k]} ${SL[k][4]}`; }
-  const t = tubeOf(S), h = hit(t.o, t.d, irOf(S)); $('rs').textContent = h ? h.k.toFixed(0) + ' cm' : '沒有對到'; $('ra').textContent = angT(S.ang); $('rf').textContent = `${S.w} × ${S.h}`; $('log').innerHTML = log.length ? '' : '<p class="note">在下面的欄位對病人說話，病人會照你說的做。忘記的步驟可以隨時退回去補做，來得及就不扣分。</p>'; log.forEach(([me, t]) => $('log').append(Object.assign(document.createElement('p'), { className: me ? 'me' : 'he', textContent: t }))); fireText(); window.claude?.hot?.snapshot?.(() => ({ S, X, tab, vis, log, d: $('cmd').value }));
+  const t = tubeOf(S), h = hit(t.o, t.d, irOf(S)); $('rs').textContent = h ? h.k.toFixed(0) + ' cm' : '沒有對到'; $('ra').textContent = angT(S.ang); $('rf').textContent = `${S.w} × ${S.h}`; $('log').innerHTML = ''; log.forEach(([me, t]) => $('log').append(Object.assign(document.createElement('p'), { className: me ? 'me' : 'he', textContent: t }))); fireText(); window.claude?.hot?.snapshot?.(() => ({ S, X, tab, vis, log, d: $('cmd').value }));
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
