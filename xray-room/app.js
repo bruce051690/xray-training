@@ -652,7 +652,7 @@ document.addEventListener('click', e => {
   else if (d.exam) { $('dlg').close(); startExam(); return; } else if (d.quit) { if (!quitting) { quitting = 1; drawMode(); return; } X = null; quitting = 0; start(S.n); return; } else if (d.xnext) { $('dlg').close(); xstep(); return; } else if (d.pair) { $('dlg').close(); startNext(+d.pair); return; } else if (d.xend) { $('dlg').close(); X = null; start(0); return; }
   else if (d.next) { $('dlg').close(); start(ORDER[(ORDER.indexOf(S.n) + 1) % ORDER.length]); return; } else if (d.back) { $('dlg').close(); goStep(+d.back); } else if (d.go) { $('dlg').close(); start(+d.go); return; } else return; draw();
 });
-$('rep').addEventListener('submit', e => { e.preventDefault(); const v = $('qtxt').value.trim(); if (!v || !Q1) return; const w = Q1.wait, y = $('rep').scrollTop; qTalk(v); drawQC(); $('rep').scrollTop = w ? 0 : y; $('qtxt').focus({ preventScroll: true }); });
+$('rep').addEventListener('submit', e => { e.preventDefault(); const v = $('qtxt').value.trim(); if (!v || !Q1) return; const w = Q1.wait, y = $('rep').scrollTop; qTalk(v); drawQC(); $('rep').scrollTop = w ? 0 : y; $('qtxt').focus({ preventScroll: true }); fit(); });
 function set(k, v) { if (lockK(k)) return; if (k === 'w' || k === 'h') { S.fld = 1; } if (S.hold) release('我先呼吸一下。'); const was = S[k]; S[k] = Math.min(SL[k][2], Math.max(SL[k][1], v));
   if (S.top) { if (k === 'tx') S.tray += S.tx - was; if (k === 'tz') S.cz += S.tz - was; }   // 放在床板上的片匣跟著床板走；床下片匣固定在床台
   if (k === 'obl') S.yaw = -S.near * S.obl; draw(); }
@@ -892,6 +892,7 @@ const small = () => matchMedia('(max-width:860px),(max-height:500px) and (min-wi
 let fullH = 0, fullW = 0;
 function fit() {
   const v = window.visualViewport, a = $('app'), h = v ? v.height : innerHeight; if (v && v.scale > 1.01) return;
+  const g = $('dlg').style, up = small() && v && h < innerHeight - 60; g.maxHeight = small() ? h - 16 + 'px' : ''; g.margin = up ? `${v.offsetTop + 8}px auto auto` : ''; if (small() && document.activeElement?.id === 'qtxt') document.activeElement.closest('form').scrollIntoView({ block: 'end' });
   if (!small()) { a.style.height = a.style.transform = ''; document.body.classList.remove('kb'); return; }
   if (innerWidth !== fullW) { fullW = innerWidth; fullH = 0; } fullH = Math.max(fullH, h);
   const kb = document.activeElement === $('cmd') && (h < fullH * .78 || h < 420 && innerWidth < 600), was = document.body.classList.contains('kb');
