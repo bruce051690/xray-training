@@ -407,7 +407,8 @@ function hear(raw) {
   if (!used) c.coop ? pt('不好意思，我聽不太懂，可以再說清楚一點嗎？') : deaf();
   return out;
 }
-function talk(v) { const a = hear(v); log.push([1, v]); a.forEach(([w, x]) => log.push([0, w ? `${w}：${x}` : x])); log = log.slice(-40); say(a.map(([w, x]) => w ? `${w}：「${x}」` : x).join(' ')); draw(); const l = $('log'); l.scrollTop = 1e6; }
+function talk(v) { const a = hear(v); log.push([1, v]); a.forEach(([w, x]) => log.push([0, w ? `${w}：${x}` : x])); log = log.slice(-40); say(a.map(([w, x]) => w ? `${w}：「${x}」` : x).join(' ')); draw(); showLog(); }
+const showLog = () => { const l = $('log'); l.scrollTop = 1e6; if (innerWidth <= 860) l.scrollIntoView({ block: 'end' }); };
 function ask(h, b, btns) { $('ask').innerHTML = `<h2 id="askh">${h}</h2>${b}<div class="bt">${btns.map((x, i) => `<button data-k="${i}" class="${i ? '' : 'pri'}">${x[0]}</button>`).join('')}</div>`; $('ask').onclick = e => { const k = e.target.dataset?.k; if (k === undefined) return; $('ask').close(); btns[k][1]?.(); draw(); }; $('ask').showModal(); }
 /* 需要兩人合作的動作：病人清醒可配合時可以請病人幫忙，否則一定要護理師 */
 /* 第一次碰病人或開始擺位時，記下身分核對和洗手是否已完成 */
@@ -671,15 +672,22 @@ function endTour(back) {
   const k = tour.keep; tour = null; seen(1); drop(); document.body.classList.remove('touring'); document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl')); $('coach').hidden = true; $('say').textContent = ''; angAt = 0;
   if (k && back) { ({ S, log, tab, br, ready } = k); vis = k.vis; snap = 1; setView(k.view); draw(); } else start(0);
 }
-function lesson(i) { drop(); tour.i = i; tour.done = 0; $('say').textContent = ''; const l = TOUR[i]; snap = 1; l.go?.(); drawTop(); draw(); $('body').scrollTop = 0; coach(); $('coach').focus({ preventScroll: true }); }
+function lesson(i) { drop(); document.body.classList.remove('typing'); tour.i = i; tour.done = 0; $('say').textContent = ''; const l = TOUR[i]; snap = 1; l.go?.(); drawTop(); draw(); $('body').scrollTop = 0; coach(); $('coach').focus({ preventScroll: true }); }
 function coach() {
   const l = TOUR[tour.i], n = TOUR.length - 1, last = tour.i === n, el = typeof l.el === 'function' ? l.el() : l.el && document.querySelector(l.el), c = $('coach'), phone = innerWidth <= 860, go = !l.ok || tour.done;
   document.querySelectorAll('.hl').forEach(e => e !== el && e.classList.remove('hl')); if (el && !el.classList.contains('hl')) { el.classList.add('hl'); el.scrollIntoView({ block: 'nearest' }); }
-  c.hidden = false; c.className = l.room ? 'low' : l.hud ? 'mid' : '';
+  c.hidden = false; c.className = (l.room ? 'low' : l.hud ? 'mid' : '') + (tour.done ? ' did' : '');
   c.innerHTML = `${tour.i ? `<small>${tour.i}／${n}</small>` : ''}<h2>${l.t}</h2><p>${tour.done ? `<b class="yes">做到了！</b>${phone && l.yesM || l.yes}` : l.d}</p><div class="bt">${tour.i === 0 ? '<button data-tnext="1" class="pri">開始教學</button><button data-tend="1">直接練習</button>' : last ? '<button data-tend="1" class="pri">開始練習</button>' + (tour.keep ? '<button data-tend="2">回到剛才的進度</button>' : '') : `<button data-tnext="1" class="${go ? 'pri' : ''}">${go ? '繼續' : '跳過這項'}</button>${tour.i > 1 ? '<button data-tprev="1">上一項</button>' : ''}<button data-tend="2">結束教學</button>`}</div>`;
 }
 setInterval(() => { if (!tour) return; const l = TOUR[tour.i]; if (l.ok && !tour.done && !pull && l.ok()) { tour.done = 1; coach(); } }, 150);
 $('coach').addEventListener('click', e => { const d = e.target.closest('button')?.dataset; if (!d || !tour) return; e.stopPropagation(); if (d.tnext) lesson(tour.i + 1); else if (d.tprev) lesson(tour.i - 1); else endTour(d.tend === '2' || tour.i === 0); });
+/* 手機鍵盤：用 visualViewport 量出沒被鍵盤和網址列蓋住的範圍，整個畫面只排在這個範圍內；打字時收起不需要的部分，讓對話看得到 */
+{ const vv = window.visualViewport, fit = () => { const r = document.documentElement; r.style.setProperty('--vh', (vv ? vv.height : innerHeight) + 'px'); r.style.setProperty('--vt', (vv ? vv.offsetTop : 0) + 'px'); if (document.body.classList.contains('typing')) showLog(); };
+  let off, said; const typing = on => { clearTimeout(off); off = setTimeout(() => { document.body.classList.toggle('typing', on); fit(); if (on) said = log.length && log[log.length - 1]; else if (log.length && log[log.length - 1] !== said) showLog(); }, on ? 0 : 200); };
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); } addEventListener('resize', fit); fit();
+  $('cmd').addEventListener('focus', () => typing(true)); $('cmd').addEventListener('blur', () => typing(false));
+  $('tell').querySelector('button').addEventListener('mousedown', e => { if (document.activeElement === $('cmd')) e.preventDefault(); });   // 按「說」時不收鍵盤，回答才不會跳走
+  $('rep').addEventListener('focusin', e => { if (e.target.id === 'qtxt' && innerWidth <= 860) setTimeout(() => e.target.scrollIntoView({ block: 'end' }), 350); }); }
 window.PT = { startTour, endTour, TOUR, toScr, get tour() { return tour; }, get view() { return view; }, get orbT() { return orbT; }, orb: [orb, orbT], car, head, colG, irG, cam, get pull() { return pull; }, clk: () => clock, talk, hear, goStep: toStep, lacks, get br() { return br; }, get S() { return S; }, ACT, set, frame, draw, prep, fire, usePre, start, setView, drive: (f, t, sec) => { mv.f = f; mv.t = t; for (let i = 0; i < sec * 30; i++) { clock += 1 / 30; drive(1 / 30); } mv.f = mv.t = 0; }, tick: s => { clock += s; }, breath: () => breath(clock), snap: () => { snap = 1; Object.assign(orb, orbT, { c: [...orbT.c] }); }, tab: t => { tab = t; draw(); }, tubeOf, irOf, poseOf, hit };
 const boot = d => { start(d?.S?.n ?? 0); if (d?.S) { S = { ...fresh(d.S.n), ...d.S }; tab = TABS[d.tab] ? d.tab : 'req'; vis = d.vis; log = d.log || []; $('cmd').value = d.d || ''; drawTop(); draw(); } requestAnimationFrame(loop); if (!d?.S && !seen()) startTour(1); }; window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
 }
