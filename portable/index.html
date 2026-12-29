@@ -77,12 +77,19 @@ footer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}#tell{grid-
 .q{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:7px 0;border-top:1px solid #ffffff22}.q span small{display:block;color:var(--dim);font-size:13px}
 .q button{min-width:64px}#fix{justify-content:center;margin-top:8px}
 @media(max-width:860px){nav{display:flex;gap:2px}nav button{flex:1;font-size:14px;padding:2px}nav button:not([aria-current]) span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}nav [aria-current]{flex:2.4}#here{margin-bottom:8px}#where{font-size:15px}#sheet dl{display:none}.pad button{min-height:48px}}
+#hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#hud line,#hud polyline{fill:none;stroke-width:3}#hud .rng{stroke:#14302d66;stroke-width:2}#hud .zero{stroke:#14302d;stroke-dasharray:7 6}#hud .now{stroke:#d9480f;stroke-width:4}#hud text{font-size:16px;font-weight:700;fill:#14302d;stroke:#fff;stroke-width:4;paint-order:stroke;text-anchor:middle}#hud .spot{fill:none;stroke:#ffb020;stroke-width:5}
+#coach{position:fixed;left:16px;bottom:16px;width:min(400px,calc(100vw - 412px));background:#fff;color:#14302d;border-radius:12px;padding:16px 18px;z-index:5;box-shadow:0 6px 24px #0006}#coach[hidden]{display:none}#coach:focus{outline:0}#coach h2{font-size:20px;line-height:1.3;font-weight:900;color:#14302d;margin:0 0 6px}#coach small{float:right;font-size:14px;color:#46635d}#coach p{margin:0 0 14px}#coach .yes{color:#0b6b3f;margin-right:6px}#coach button{background:#dfe9e5;color:#14302d}
+.hl{outline:4px solid #ffb020!important;outline-offset:-2px;border-radius:8px}#views.hl,.sl.hl,#tell.hl{outline-offset:4px}.touring #fire,.touring #prep,.touring #tabs,.touring #here,.touring #next{pointer-events:none;opacity:.55}.touring #tabs.hl{opacity:1}.touring #show{visibility:hidden}
+#views,#show{pointer-events:none}#views button,#show button{pointer-events:auto}.touring #say{bottom:auto;top:78px}
+#views #tourbt{background:#ffd08a;color:#2b1d05;font-weight:700}#vcap{flex-basis:100%;margin:0;width:fit-content;color:#14302d;font-size:14px;font-weight:700}
+@media(min-width:861px){#views{right:190px}nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px}nav button{justify-content:flex-start;min-height:36px;padding:3px 8px;font-size:14px}}
+@media(max-width:860px){#vcap{display:none}#say,.touring #say{top:100px}#coach{left:8px;right:8px;width:auto;padding:12px 14px;bottom:calc(58% + 6px)}#coach.low{bottom:8px}#coach.mid{bottom:auto;top:calc(42% + 4px)}#coach h2{font-size:18px}#coach p{font-size:15px;margin-bottom:10px}nav button:not([aria-current]){flex:0 0 32px}nav [aria-current]{flex:1}}
 </style></head><body>
 <div id="app">
  <main id="room"><div id="load">正在準備病房…</div>
   <div id="views" role="group" aria-label="視角"></div>
   <dl id="read"><dt>SID</dt><dd id="rs"></dd><dt>CR 對 IR</dt><dd id="ra"></dd><dt>左右向</dt><dd id="rl"></dd><dt>照野</dt><dd id="rf"></dd></dl>
-  <div id="say" role="status"></div>
+  <div id="say" role="status"></div><svg id="hud" aria-hidden="true" style="display:none"></svg>
   <div id="show" role="group" aria-label="顯示輔助"></div>
  </main>
  <aside>
@@ -92,6 +99,7 @@ footer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}#tell{grid-
   <footer><p id="next" role="status" hidden></p><form id="tell"><input id="cmd" type="text" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="對病人、護理師或訪客說…" aria-label="要說的話"><button>說</button></form><button id="prep">Prep</button><button id="fire">曝光</button></footer>
  </aside>
 </div>
+<section id="coach" role="dialog" aria-label="操作教學" tabindex="-1" hidden></section>
 <dialog id="dlg" aria-label="DR 影像"><div id="res"><div id="film"></div><div id="rep" tabindex="-1"></div></div></dialog>
 <dialog id="ask" aria-labelledby="askh"></dialog>
 <script src="three.min.js"></script><script src="body.js"></script><script src="phantom.js"></script><script src="skin.js"></script><script src="app.js"></script>

@@ -235,7 +235,7 @@ function cables(s) {
   bottle.visible = !!c.hose; if (c.hose) { const e = c.hose[c.hose.length - 1]; bottle.position.set(...(S.tidy ? [e[0], 30, 14] : [e[0], 0, e[1]])); tb(S.tidy ? [[c.hose[0][0], TH + 4, -8], [c.hose[0][0] + 8, 52, 11], [e[0], 54, 14]] : [[c.hose[0][0], TH + 6, -8], [c.hose[0][0], 40, 11], ...c.hose.map(q => [q[0], 1.4, q[1]]), [e[0], 22, e[1]]], .9, drM); }
 }
 const A = {}, KEYS = ['hob', 'roll', 'off', 'ix', 'iy', 'ia', 'th', 'r', 'y', 'al', 'be', 'col', 'w', 'h']; let snap = 1, last = 0, cast = 0, wheel = 0; const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const lerp3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), VIEWS = { all: '全景', drive: '推車', top: '俯視', pt: '病人', side: '側面', beam: 'Tube 視角' }, orb = { th: .5, ph: 1, r: 620, c: [0, 60, 0] }, orbT = { ...orb };
+const lerp3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), VIEWS = { all: ['全景', '看整間病房。'], drive: ['推車', '跟在機器後面看，推車用。'], top: ['俯視', '從天花板往下看，看機器和病床的距離。'], pt: ['病人', '靠近看病人和片匣。'], side: ['側面', '看 tube 的高度和角度。'], beam: ['Tube 視角', '從 tube 看出去，用來對中心和照野。'] }, orb = { th: .5, ph: 1, r: 620, c: [0, 60, 0] }, orbT = { ...orb };
 function setView(v) { view = v; Object.assign(orbT, { all: { th: .45, ph: .95, r: 640, c: [0, 50, 10] }, drive: { th: 90 * D, ph: 1, r: 380, c: [90, 60, 60] }, top: { th: 0, ph: .02, r: 640, c: [20, 0, 0] }, pt: { th: .5, ph: .8, r: 300, c: [-115, 80, -25] }, side: { th: 0, ph: 1.45, r: 430, c: [-90, 95, -20] }, beam: {} }[v]); drawTop(); }
 const mv = { f: 0, t: 0 };
 
@@ -280,14 +280,14 @@ function frame(now = performance.now()) {
   const el = $('room'), W = el.clientWidth, Hh = el.clientHeight; if (R.W !== W || R.H !== Hh) { R.setSize(W, Hh, false); R.W = W; R.H = Hh; } cam.aspect = W / Hh;
   if (view === 'beam') { cam.up.set(...tb.up); cam.position.set(...tb.o); cam.lookAt(...V.add(tb.o, V.mul(tb.d, 200))); cam.fov = 35; head.visible = false; }
   else { cam.up.set(0, 1, 0); const r = orb.r * Math.max(1, 1.25 / cam.aspect); cam.position.set(orb.c[0] + r * Math.sin(orb.ph) * Math.sin(orb.th), Math.max(6, orb.c[1] + r * Math.cos(orb.ph)), orb.c[2] + r * Math.sin(orb.ph) * Math.cos(orb.th)); cam.lookAt(...orb.c); cam.fov = 38; head.visible = true; }
-  doorW.visible = cam.position.x < 245; cam.updateProjectionMatrix(); R.render(sc, cam);
+  doorW.visible = cam.position.x < 245; cam.updateProjectionMatrix(); R.render(sc, cam); hud(s, tb);
 }
 const loop = t => { frame(t); if (!window.HOLD) requestAnimationFrame(loop); };
 
 /* 直接在畫面上拉 tube：立柱旋轉和 arm 伸縮由拖曳位置反算 */
 const rc = new T.Raycaster(), ndc = new T.Vector2(); let pull = null;
 function aim(e) { const r = R.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); rc.setFromCamera(ndc, cam); }
-const armOK = () => { if (S.latch) { hush('Arm 還卡在停駐位置，先到「對位」按「解開 arm 卡榫」。'); return false; } return true; };
+const armOK = () => { if (S.latch) { hush('Arm 還卡在停駐位置，先到「拉 tube 微調對位」按「解開 arm 卡榫」。'); return false; } return true; };
 function place(n) { // 檢查 tube 是否撞到病人或點滴架
   const t = tubeOf(n), ps = poseOf(n), b = toBody(ps, t.o), iv = S.obs.find(o => o.k === 'iv'), a = iv && obPos(iv);
   if (Math.abs(b[0]) < 34 && b[1] > 60 && b[1] < 178 && b[2] < 42) { hush('Tube 太靠近病人了，會撞到。'); if (clock - (S._c || -9) > 3) bad('tubeHit'); S._c = clock; return false; }
@@ -300,7 +300,7 @@ const hitP = pl => { const q = new T.Vector3(); return rc.ray.intersectPlane(pl,
 const GRAB = { car: () => [['car', [car, head]]], bye: () => S.latch ? [['car', [car, head]]] : [['tube', [head]], ['lift', [colG]]], tube: () => [['tube', [head]], ['lift', [colG]]], exp: () => [['tube', [head]], ['lift', [colG]]], bed: () => S.ir ? [['ir', [irG]]] : [] };
 function pick(e) { // 先看正中央，再放寬約 14 px，手指比較好抓
   const L = GRAB[tab]?.() || []; if (!L.length || view === 'beam') return null; const n = e.pointerType === 'touch' ? 14 : 5;
-  for (const [x, y] of [[0, 0], [n, 0], [-n, 0], [0, n], [0, -n]]) { aim({ clientX: e.clientX + x, clientY: e.clientY + y }); let best = null; for (const [k, o] of L) { const h = rc.intersectObjects(o, true).filter(h => h.object.visible)[0]; if (h && (!best || h.distance < best.d)) best = { k, d: h.distance, p: [h.point.x, h.point.y, h.point.z] }; } if (best) return best; } return null;
+  for (const [x, y] of [[0, 0], [n, 0], [-n, 0], [0, n], [0, -n]]) { aim({ clientX: e.clientX + x, clientY: e.clientY + y }); let best = null; for (const [k, o] of L) { const h = rc.intersectObjects(o, true).filter(h => h.object.visible)[0]; if (h && (!best || h.distance < best.d - (best.k === 'tube' ? 30 : 0))) best = { k, d: h.distance, p: [h.point.x, h.point.y, h.point.z] }; } if (best) return best; } return null;
 }
 function grab(e, g) {
   if (g.k !== 'car' && g.k !== 'ir' && !armOK()) return 0; if (g.k === 'ir' && !S.nurse && !C().coop) { two('移動片匣', () => { }); draw(); return 0; }
@@ -430,7 +430,7 @@ const ACT = {
   put: ['放入片匣', () => { if (!hasIR()) return noKit(' DR 片匣'); if (S.ir) return say('片匣已經在病人身下了。'); if (C().coop && !S.nurse && !S.lean) return say('病人還靠在床上，片匣塞不進去。可以說：「請你往前傾一點」'); two('抬起病人放片匣', () => { S.ir = 1; const r = a => Math.round((Math.random() * 2 - 1) * a); S.ix = r(5) || 4; S.iy = C().cy + (r(6) || -5); S.ia = r(5) || 3; S.lean = 0; if (!S.kit.cover) bad('cover'); setView('pt'); }, '病人配合往前傾，片匣放到背後了。'); }, () => S.ir],
   str: ['動手把病人身體擺正', () => { if (C().coop && !S.nurse) return say('病人清醒，可以自己動。'); two('翻動病人', () => { S.roll = 0; S.off = 0; say('病人身體已擺正，沒有旋轉。'); }); }, () => !S.roll],
   por: ['直放', irNeed(() => two('調整片匣', () => { S.land = 0; })), () => !S.land], lan: ['橫放', irNeed(() => two('調整片匣', () => { S.land = 1; })), () => S.land], gr: ['加上 grid', irNeed(() => { if (!S.kit.grid) return noKit(' grid'); two('調整片匣', () => { S.grid = S.grid ? 0 : 1; }); }), () => S.grid],
-  un: ['解開 arm 卡榫', () => { if (!S.latch) return say('Arm 已經解開了。'); if (!S.brake) { late('tube', '拉 arm 時才發現沒有鎖剎車'); return goBack('剎車還沒鎖', '拉 arm 之前要先鎖剎車，否則整台機器會滑動。', 'car', '回「推車」鎖剎車'); } S.latch = 0; if (view === 'drive') setView('all'); say('Arm 可以拉動了。'); }, () => !S.latch], light: ['光照野', () => { S.light = S.light ? 0 : 1; }, () => S.light],
+  un: ['解開 arm 卡榫', () => { if (!S.latch) return say('Arm 已經解開了。'); if (!S.brake) { late('tube', '拉 arm 時才發現沒有鎖剎車'); return goBack('剎車還沒鎖', '拉 arm 之前要先鎖剎車，否則整台機器會滑動。', 'car', '回去鎖剎車'); } S.latch = 0; if (view === 'drive') setView('all'); say('Arm 可以拉動了。'); }, () => !S.latch], light: ['光照野', () => { S.light = S.light ? 0 : 1; }, () => S.light],
   apr: ['自己穿鉛衣', () => { if (!S.kit.apron) return noKit('鉛衣'); S.apron = S.apron ? 0 : 1; }, () => S.apron],
   out: ['取出片匣', () => { if (!S.ir) return say('片匣已經取出。'); if (C().coop && !S.nurse && !S.lean) return say('病人還靠著片匣，抽不出來。可以說：「請你往前傾一點」'); two('抬起病人取片匣', () => { S.ir = 0; S.done.out = 1; }, '病人配合往前傾，片匣已取出。'); }, () => S.done.out && !S.ir],
   park: ['收回 arm 並卡住', () => { if (S.latch) return; Object.assign(S, { th: 180, r: 55, y: 135, al: 0, be: 0, col: 0, latch: 1, light: 0 }); say('Arm 已收回並卡住。'); }, () => S.latch],
@@ -440,7 +440,7 @@ for (const k of Object.keys(OBS)) ACT['o' + k] = ['移開' + OBS[k].n, () => { c
 const SL = { hob: ['床頭角度', 0, 80, 5, '°'], ix: ['片匣左右（往病人左側為正）', -14, 14, 1, 'cm'], iy: ['片匣頭腳向（IR 中心離腳底）', 80, 145, 1, 'cm'], ia: ['片匣旋轉', -15, 15, 1, '°'], th: ['立柱旋轉', -180, 180, 1, '°'], r: ['Arm 伸縮', 55, 125, 1, 'cm'], y: ['Tube 高度', 80, 215, 1, 'cm'], al: ['Tube 旋轉（以 arm 為軸）', -90, 90, 1, '°'], be: ['Tube 前後傾', -30, 90, 1, '°'], col: ['準直儀旋轉', -90, 90, 1, '°'], w: ['照野：順著 arm 方向', 5, 45, .5, 'cm'], h: ['照野：垂直 arm 方向', 5, 45, .5, 'cm'], dist: ['自己與病人的距離', .5, 3, .25, 'm'] };
 const angT = v => Math.abs(v) < .5 ? '0°' : (v > 0 ? '向頭 ' : '向足 ') + Math.abs(v).toFixed(0) + '°';
 const bt = a => `<div class="bt">${a.map(k => `<button data-a="${k}" id="a-${k}">${ACT[k][0]}</button>`).join('')}</div>`, sl = a => a.map(k => `<div class="sl"><label for="s-${k}"><span>${SL[k][0]}</span><output id="o-${k}"></output></label><button data-d="${k}" data-s="-1" aria-label="減少">−</button><input type="range" id="s-${k}" min="${SL[k][1]}" max="${SL[k][2]}" step="${SL[k][3]}"><button data-d="${k}" data-s="1" aria-label="增加">＋</button></div>`).join('');
-const TABS = { req: ['備物', '你在科內，剛收到這張檢查單。'], car: ['推車', '你推著機器到了病房門口。'], ask: ['核對', '你走到病床邊。'], bed: ['擺位', '準備讓病人就位、放片匣。'], tube: ['對位', '把 tube 拉到病人上方，對準片匣。'], exp: ['曝光', '你準備曝光這張影像。'], bye: ['離開', '影像已經看過，準備收尾離開。'] }, ORD = Object.keys(TABS);
+const TABS = { req: ['準備用品', '你在科內，剛收到這張檢查單。'], car: ['推機器到床邊', '你推著機器到了病房門口。'], ask: ['確認病人身分', '你走到病床邊。'], bed: ['病人擺位與放片匣', '準備讓病人就位、放片匣。'], tube: ['拉 tube 微調對位', '把 tube 拉到病人上方，對準片匣。'], exp: ['選劑量與曝光', '你準備曝光這張影像。'], bye: ['收尾離開', '影像已經看過，準備收尾離開。'] }, ORD = Object.keys(TABS);
 const PREP = 20, HOLDS = 15;
 /* 依序放行與計分（和 X 光室同一套）：每一步做好才能往下，沒做好輕扣分，同一項只扣一次 */
 const PTS = { bad: 8, fix: 2, redo: 5, small: 1, cap: 5 };
@@ -457,7 +457,7 @@ function lacks(k) {
 const late = (k, t) => { S.ded[t] = k; };
 function dedOf() { let left = PTS.cap; return Object.entries(S.ded).map(([t, k]) => { const v = Math.min(PTS.small, left); left -= v; return [k, t, v]; }); }
 /* 缺了前面步驟的東西時，直接給按鈕退回去 */
-const goBack = (h, b, k, label) => ask(h, `<p>${b}</p>`, [[label, () => toStep(k)], ['留在這一步']]), noKit = n => goBack(`沒有帶${n}`, '回科內拿，再繼續目前的步驟。', 'req', '回「備物」拿');
+const goBack = (h, b, k, label) => ask(h, `<p>${b}</p>`, [[label, () => toStep(k)], ['留在這一步']]), noKit = n => goBack(`沒有帶${n}`, '回科內拿，再繼續目前的步驟。', 'req', '回去準備用品，拿');
 function toStep(k) { release('我先呼吸一下。'); tab = k; $('body').scrollTop = 0; orb.free = 0; if (k === 'tube') { vis.mark = 1; drawTop(); } if (k === 'car') setView('drive'); else if (k === 'ask' || k === 'bed') setView('pt'); else if (k !== 'req' && view !== 'beam') setView('all'); }
 /* 閉氣只有在曝光階段才有效；之後動了任何設備、條件或病人就要重說 */
 function release(t) { if (!br.hold || br.m === 'free') return; S.brs = 'early'; br = { m: 'free', t: clock }; const a = `呼……${t}`; log.push([0, '病人：' + a]); say(`病人：「${a}」`); }
@@ -468,7 +468,7 @@ const TALK = { car: '訪客或護理師', ask: '病人或護理師', bed: '病�
 const NEXT = { req: 1, car: 1, ask: 1, bed: 0, tube: 0, bye: 1 };
 function nextHint() {
   const n = $('next'), i = ORD.indexOf(tab), ok = !!NEXT[tab] && !lacks(tab).length && (tab !== 'bye' || S.got), to = i < ORD.length - 1 && TABS[ORD[i + 1]][0], nod = tab === 'ask' && S.nod && !S.id, ex = tab === 'exp' && !S.got, late = ex && !breathRedo() && lapsed(), re = late || ex && breathRedo();
-  const t = late ? '病人已經恢復呼吸了，剛才的閉氣指令已經失效，曝光前要重新說一次。' : re ? S.redo === 1 ? '上一張呼吸沒有配合好，重照前要再跟病人說一次。' : 'Prep 就緒後，重新請病人吸氣、閉住，再曝光。' : tab === 'bye' ? !S.got ? '影像還沒上傳 PACS，要先回到「曝光」。' : ok ? '收尾完成，把機器推出房門就結束了。' : '' : !(tab in NEXT) ? '' : nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? `「${TABS[tab][0]}」完成，請按下面的「下一步：${to}」` : `準備好就按下面的「下一步：${to}」`;
+  const t = late ? '病人已經恢復呼吸了，剛才的閉氣指令已經失效，曝光前要重新說一次。' : re ? S.redo === 1 ? '上一張呼吸沒有配合好，重照前要再跟病人說一次。' : 'Prep 就緒後，重新請病人吸氣、閉住，再曝光。' : tab === 'bye' ? !S.got ? '影像還沒上傳 PACS，要先回到「選劑量與曝光」。' : ok ? '收尾完成，把機器推出房門就結束了。' : '' : !(tab in NEXT) ? '' : nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? `「${TABS[tab][0]}」完成，請按下面的「下一步：${to}」` : `準備好就按下面的「下一步：${to}」`;
   if (n.textContent !== t) n.textContent = t; n.hidden = !t; n.className = re ? 're' : ok ? 'ok' : ''; $('fire').classList.toggle('go', ok && tab !== 'bye');
 }
 function fireText() { nextHint(); const f = $('fire'), i = ORD.indexOf(tab), e = tab === 'exp'; $('prep').hidden = !e; f.hidden = tab === 'bye'; $('tell').hidden = !TALK[tab]; if (TALK[tab]) $('cmd').placeholder = `對${TALK[tab]}說…`; f.style.gridColumn = e ? '' : '1/-1'; if (!busy) f.textContent = e ? holding() ? `曝光（閉氣中，剩 ${Math.ceil(HOLDS - clock + br.t)} 秒）` : '曝光' : i < ORD.length - 1 ? `下一步：${TABS[ORD[i + 1]][0]}` : ''; const y = ready && clock - ready < PREP; if (!spin) { $('prep').className = y ? 'on' : ''; $('prep').textContent = y ? '就緒' : 'Prep'; } }
@@ -478,28 +478,29 @@ $('body').innerHTML = `<div id="here"><p id="where"></p><button id="prev"></butt
 <section id="t-car"><h2>推動機器</h2><p class="note">在畫面上按住機器，往想去的方向拖。需要慢慢微調時，用下面的按鍵，按住就會動。</p>${PAD}<p class="note">也可以用方向鍵或 W A S D。後輪只能前後滾動，前輪會跟著轉，所以機器不能橫移，轉彎時車頭甩動比較大。床頭抬高時 tube 會往腳側移，機器要停在比胸部更靠腳側的位置。</p><h2>煞車與速度</h2>${bt(['brake', 'slow'])}${'<div style="height:6px"></div>' + noId(bt(['park']))}<h2>清出走道</h2>${bt(['oiv', 'otable', 'ochair', 'otrash'])}${noId(bt(['tidy']))}</section>
 <section id="t-ask"><div data-log><div id="log" role="log" aria-label="對話紀錄"></div></div><h2>床邊動作</h2>${bt(['wash', 'id'])}</section>
 <section id="t-bed"><div data-log></div><h2>管路與導線</h2>${bt(['tidy', 'lead'])}<h2>病人姿勢</h2>${sl(['hob'])}${bt(['str'])}<h2>片匣</h2>${bt(['put', 'por', 'lan', 'gr'])}<p class="note">放好後，可以直接拖動橘色框移動片匣，滑桿用來微調。</p>${sl(['iy', 'ix', 'ia'])}</section>
-<section id="t-tube"><h2>Arm 與光照野</h2>${bt(['un', 'light'])}<p class="note">按住 tube 拖動，可以前後左右移動；按住立柱或 arm 上下拖，可以升降。立柱轉動時，tube 的方向也會跟著變。滑桿用來微調。</p><div class="bt"><button data-g="car">拉不到病人上方，重新停車</button></div><h2>位置</h2>${sl(['th', 'r', 'y'])}<h2>角度</h2>${sl(['al', 'be', 'col'])}<h2>光照野大小（在片匣平面）</h2>${sl(['w', 'h'])}<p class="note">影像只會出現在橘色片匣框和光照野重疊的地方。</p></section>
+<section id="t-tube"><h2>Arm 與光照野</h2>${bt(['un', 'light'])}<p class="note">按住 tube 拖動，可以前後左右移動；按住立柱或 arm 上下拖，可以升降。立柱轉動時，tube 的方向也會跟著變。滑桿用來微調。</p><div class="bt"><button data-g="car">拉不到病人上方，重新停車</button></div><h2>位置</h2>${sl(['th', 'r', 'y'])}<h2>角度</h2><p class="note">調整時，畫面會標出 0°（虛線）和目前的方向（橘線）。</p>${sl(['al', 'be', 'col'])}<h2>光照野大小（在片匣平面）</h2>${sl(['w', 'h'])}<p class="note">影像只會出現在橘色片匣框和光照野重疊的地方。</p></section>
 <section id="t-exp"><div data-log></div><h2>選擇劑量</h2><div class="pre">${Object.entries(PRE).map(([k, v]) => `<button data-pre="${k}">${v[0]}</button>`).join('')}</div><p class="note" id="prenote"></p><h2>自己的防護</h2>${bt(['apr'])}<div style="height:12px"></div>${sl(['dist'])}<p class="note">地上紅圈是離病人 2 公尺。</p><h2>呼吸（右邊是吸飽）</h2><div id="bre"><i></i></div><p class="note">Prep 就緒後維持 20 秒。</p></section>
 <section id="t-bye"><div data-log></div><h2>床邊收尾</h2>${bt(['out', 'lin', 'rst', 'wipe', 'wa2'])}<h2>把機器推出去</h2>${bt(['park'])}${noId(bt(['brake']))}<div style="height:10px"></div>${PAD}<p class="note">從右側的門離開後，會看到整趟評核。</p></section>`;
 $('tabs').innerHTML = ORD.map((k, i) => `<button data-t="${k}"><i>${i + 1}</i><span>${TABS[k][0]}</span></button>`).join('');
-function drawTop() { $('views').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button data-v="${k}" aria-pressed="${view === k}">${v}</button>`).join(''); $('show').innerHTML = [['ray', '中心線與片匣'], ['mark', '體表定位點']].map(([k, v]) => `<button data-w="${k}" aria-pressed="${!!vis[k]}">${v}</button>`).join(''); }
+function drawTop() { $('views').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button data-v="${k}" aria-pressed="${view === k}">${v[0]}</button>`).join('') + `<button data-tour="1" id="tourbt">操作教學</button><p id="vcap">${VIEWS[view][0]}：${VIEWS[view][1]}</p>`; $('show').innerHTML = [['ray', '中心線與片匣'], ['mark', '體表定位點']].map(([k, v]) => `<button data-w="${k}" aria-pressed="${!!vis[k]}">${v}</button>`).join(''); }
 function draw() {
   const c = C(); $('sheet').innerHTML = `<b>${c.name}</b><p>${c.bed}</p><p class="pid"><b>${c.who}</b>${c.sex}，${ageOf(c)} 歲，生日${dobTxt(c)}</p>${S.band ? `<p class="pid band">手圈 <b>${c.who}</b>生日${dobTxt(c)}</p>` : ''}<dl><dt>狀況</dt><dd>${c.st}</dd></dl>`;
-  document.querySelectorAll('[data-t]').forEach((b, i) => { const n = ORD.indexOf(tab); b.className = i < n ? 'past' : ''; i === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); }); $('where').textContent = TABS[tab][1]; { const p = TABS[ORD[ORD.indexOf(tab) - 1]]; $('prev').hidden = !p; $('prev').textContent = p ? `回「${p[0]}」` : ''; } { const h = document.querySelector(`#t-${tab} [data-log]`); if (h && !h.contains($('log'))) h.append($('log')); } for (const k in TABS) $('t-' + k).hidden = k !== tab; for (const k in OBS) $('a-o' + k).hidden = !S.obs.some(o => o.k === k);
+  document.querySelectorAll('[data-t]').forEach((b, i) => { const n = ORD.indexOf(tab); b.className = i < n ? 'past' : ''; i === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); }); $('where').textContent = TABS[tab][1]; { const p = TABS[ORD[ORD.indexOf(tab) - 1]]; $('prev').hidden = !p; $('prev').textContent = '回上一步'; $('prev').title = p ? `回「${p[0]}」` : ''; } { const h = document.querySelector(`#t-${tab} [data-log]`); if (h && !h.contains($('log'))) h.append($('log')); } for (const k in TABS) $('t-' + k).hidden = k !== tab; for (const k in OBS) $('a-o' + k).hidden = !S.obs.some(o => o.k === k);
   document.querySelectorAll('[data-a]').forEach(b => { const f = ACT[b.dataset.a][2]; if (f) b.setAttribute('aria-pressed', !!f()); });
   for (const k in SL) { $('s-' + k).value = S[k]; $('o-' + k).textContent = `${S[k]} ${SL[k][4]}`; }
   const t = tubeOf(S), ir = irOf(S), h = S.ir ? hit(t.o, t.d, ir) : null, g = angle(t.d, V.cross(axes(S.hob).y, ir.n), axes(S.hob).y, ir.n); $('rs').textContent = h && !S.latch ? h.k.toFixed(0) + ' cm' : '—'; $('ra').textContent = h && !S.latch ? angT(g.ceph) : '—'; $('rl').textContent = h && !S.latch ? Math.abs(g.lat).toFixed(0) + '°' : '—'; $('rf').textContent = `${S.w} × ${S.h}`;
   document.querySelectorAll('[data-pre]').forEach(b => b.setAttribute('aria-pressed', S.pre === b.dataset.pre)); $('prenote').textContent = S.pre ? `${PRE[S.pre][0]}：${S.kvp} kVp、${MAS[S.mi]} mAs` : '依照射部位選一個，再按 Prep。';
-  fireText(); const l = $('log'); l.innerHTML = log.length ? '' : '<p class="note">在下面的欄位打字，可以對病人、護理師或訪客說話。漏掉的會在最後評分時列出。</p>'; log.forEach(([me, x]) => l.append(Object.assign(document.createElement('p'), { className: me ? 'me' : 'he', textContent: x }))); l.scrollTop = 1e6; window.claude?.hot?.snapshot?.(() => ({ S, tab, vis, log, d: $('cmd').value }));
+  fireText(); const l = $('log'); l.innerHTML = log.length ? '' : '<p class="note">在下面的欄位打字，可以對病人、護理師或訪客說話。漏掉的會在最後評分時列出。</p>'; log.forEach(([me, x]) => l.append(Object.assign(document.createElement('p'), { className: me ? 'me' : 'he', textContent: x }))); l.scrollTop = 1e6; window.claude?.hot?.snapshot?.(() => tour ? tour.keep ? { ...tour.keep, d: '' } : {} : ({ S, tab, vis, log, d: $('cmd').value }));
 }
 function set(k, v) {
   v = clamp(v, SL[k][1], SL[k][2]); if (v === S[k]) return draw(); release('我先呼吸一下。'); const n = { ...S, [k]: v };
-  if (['th', 'r', 'y', 'al', 'be', 'col'].includes(k)) { if (!armOK() || !place(n)) return draw(); S[k] = v; }
+  if (['th', 'r', 'y', 'al', 'be', 'col'].includes(k)) { if (!armOK() || !place(n)) return draw(); S[k] = v; if (k === 'al' || k === 'be' || k === 'col') { angK = k; angAt = Date.now(); } }
   else if (['ix', 'iy', 'ia'].includes(k)) { if (!S.ir) { say('片匣還沒放到病人身下。'); return draw(); } if (!S.nurse && !C().coop) { two('移動片匣', () => { S[k] = v; }); return draw(); } if (S.nurse === 2) { S.nurse = 1; S.look = 0; } S[k] = v; }
   else if (k === 'hob') { if (!S.latch && !place(n)) return draw(); if (!S.nurse && !C().coop) { two('調整床頭', () => { S.hob = v; }); return draw(); } touch(); S.hob = v; }
   else { S[k] = v; if (k === 'w' || k === 'h') S.fset = 1; } draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.k !== undefined) return; const d = b.dataset;
+  if (d.tour) return startTour(); if (tour && (d.t || d.g || b.id === 'prev' || b.id === 'fire' || b.id === 'prep')) return;
   if (d.t) toStep(d.t); else if (d.g) toStep(d.g); else if (b.id === 'prev') toStep(ORD[ORD.indexOf(tab) - 1]); else if (d.a) { release('我先呼吸一下。'); ACT[d.a][1](); } else if (d.v) { orb.free = 0; setView(d.v); } else if (d.w) { vis[d.w] = !vis[d.w]; drawTop(); } else if (d.pre) { release('我先呼吸一下。'); usePre(d.pre); } else if (d.d) set(d.d, S[d.d] + d.s * SL[d.d][3]); else if (b.id === 'prep') return prep(); else if (b.id === 'fire') { if (tab === 'exp') return fire(); toStep(ORD[ORD.indexOf(tab) + 1]); } else return; draw(); });
 $('body').addEventListener('input', e => { const k = e.target.id.slice(2); if (SL[k]) set(k, +e.target.value); });
 { const stop = () => { if (pull && pull.k === 'car') return; mv.f = mv.t = 0; mv.raw = 0; document.querySelectorAll('.pad .on').forEach(b => b.classList.remove('on')); }; document.querySelectorAll('[data-m]').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); stop(); [mv.f, mv.t] = b.dataset.m.split(',').map(Number); if (tab === 'bye' && view !== 'drive' && view !== 'top') setView('drive'); b.classList.add('on'); }); b.addEventListener('contextmenu', e => e.preventDefault()); }); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, stop);
@@ -511,7 +512,7 @@ function start(n) { vis.mark = 0; S = fresh(n); log = []; tab = 'req'; br = { m:
 function unsafe(quiet) { const l = []; if (S.fam) l.push('家屬還在病床旁。'); if (S.nurse === 1 && !S.napr) l.push('護理師在床邊而且沒有穿鉛衣。'); if (S.dist < 2) l.push(`你離病人只有 ${S.dist} 公尺，至少要退到 2 公尺。`); if (!S.apron) l.push('你還沒穿鉛衣。'); if (!quiet && !S.look) l.push('還沒有出聲提醒周圍的人要曝光了。'); return l; }
 const breathRedo = () => S.redo && C().coop, lapsed = () => C().coop && S.brs === 'early' && !holding();   // lapsed：說過閉氣，但病人已經恢復呼吸
 function usePre(k) { S.pre = k; S.kvp = PRE[k][1]; S.mi = MAS.indexOf(PRE[k][2]); }
-function prep() { if (spin) return; if (S.got) return say('影像已經上傳 PACS，不需要再曝光。'); if (!S.ir) return goBack('片匣還沒放好', '片匣還沒放到病人身下，沒辦法曝光。', 'bed', '回「擺位」放片匣'); if (S.latch) return goBack('Tube 還沒拉到病人上方', 'Arm 還卡在停駐位置。', 'tube', '回「對位」拉 tube'); if (!S.fset) { return ask('照野還沒調整', '<p>曝光前，請先將照野範圍調整至適當大小。</p>', [['去調整照野', () => { toStep('tube'); draw(); $('s-w').scrollIntoView({ block: 'center' }); }]]); } if (!S.pre) return ask('還沒選擇劑量', '<p>依照射部位選一個劑量預設鍵，再按 Prep。</p>', [['去選劑量', () => $('prenote').scrollIntoView({ block: 'center' })]]); if (S.redo === 1) return ask('先再跟病人說一次', `<p>上一張因為呼吸沒有配合好要重照。先告訴病人要再照一次。</p><p>可以說：「${REDOT}」</p>`, [['我去跟病人說', () => $('cmd').focus()]]); const l = unsafe(); if (l.length) { bad('unsafe'); return ask('先不要曝光', `<p>周遭環境還沒確認好：</p><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>`, [['我去處理']]); } spin = 1; $('prep').textContent = '轉子加速…'; setTimeout(() => { spin = 0; ready = clock; draw(); say('Prep 就緒。看準呼吸再曝光。'); }, 1200); }
+function prep() { if (spin) return; if (S.got) return say('影像已經上傳 PACS，不需要再曝光。'); if (!S.ir) return goBack('片匣還沒放好', '片匣還沒放到病人身下，沒辦法曝光。', 'bed', '回去放片匣'); if (S.latch) return goBack('Tube 還沒拉到病人上方', 'Arm 還卡在停駐位置。', 'tube', '回去拉 tube'); if (!S.fset) { return ask('照野還沒調整', '<p>曝光前，請先將照野範圍調整至適當大小。</p>', [['去調整照野', () => { toStep('tube'); draw(); $('s-w').scrollIntoView({ block: 'center' }); }]]); } if (!S.pre) return ask('還沒選擇劑量', '<p>依照射部位選一個劑量預設鍵，再按 Prep。</p>', [['去選劑量', () => $('prenote').scrollIntoView({ block: 'center' })]]); if (S.redo === 1) return ask('先再跟病人說一次', `<p>上一張因為呼吸沒有配合好要重照。先告訴病人要再照一次。</p><p>可以說：「${REDOT}」</p>`, [['我去跟病人說', () => $('cmd').focus()]]); const l = unsafe(); if (l.length) { bad('unsafe'); return ask('先不要曝光', `<p>周遭環境還沒確認好：</p><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>`, [['我去處理']]); } spin = 1; $('prep').textContent = '轉子加速…'; setTimeout(() => { spin = 0; ready = clock; draw(); say('Prep 就緒。看準呼吸再曝光。'); }, 1200); }
 /* 管路、電極等加在共用假體上（身體座標） */
 function extras(c, lead, m) {   // m：右位心時投影會左右相反，體外的導線先反過來抵銷
   const o = [], cy = (a, b, r, mu) => { const d = V.sub(b, a), h = V.len(d) / 2; if (!h) return; const y = V.mul(d, .5 / h), rf = Math.abs(y[1]) > .9 ? [1, 0, 0] : [0, 1, 0], u = V.norm(V.sub(rf, V.mul(y, V.dot(rf, y)))), w = V.cross(u, y); o.push({ t: 'c', c: V.mul(V.add(a, b), .5), ax: [V.mul(u, r), V.mul(y, h), V.mul(w, r)], mu }); }, el = (p, r, mu, x) => o.push({ t: 'e', c: p, ax: [[r[0], 0, 0], [0, r[1], 0], [0, 0, r[2]]], mu, ...x });
@@ -624,6 +625,61 @@ function finish() {
   $('film').innerHTML = `<div style="text-align:center"><div style="font-size:84px;font-weight:900;line-height:1">${pt}</div><p>滿分 100</p><p>${c.name}</p><p>約 ${m} 分鐘，曝光 ${S.shots} 次</p></div>`;
   const r = $('rep'); r.innerHTML = `<h2>${pt >= 95 ? '整趟流程完成得很好' : '完成了，有幾項可以更好'}</h2>${ded.length || redo ? `<h3>過程中的扣分（太晚才補做）</h3><ul class="ded">${ded.map(d => `<li><span>${TABS[d[0]][0]}：${d[1]}</span><b>${d[2] ? '−' + d[2] : '已達上限'}</b></li>`).join('')}${redo ? `<li><span>重照 ${S.shots - 1} 次</span><b>−${redo}</b></li>` : ''}</ul>` : ''}<h3>整趟評核</h3><ul>${L.sort((x, y) => x[0] - y[0]).map(x => `<li><b class="${'bwg'[x[0]]}">${['要修正', '可改善', '做到'][x[0]]}</b><p>${x[1]}<small>${x[2]}</small></p></li>`).join('')}</ul><p class="note">100 分起算。要修正扣 ${PTS.bad} 分，可改善扣 ${PTS.fix} 分，每重照一次扣 ${PTS.redo} 分。漏掉的項目，來得及補做就不扣分；已經太晚才補做的，每項扣 ${PTS.small} 分，最多扣 ${PTS.cap} 分。配分是暫定的，待科內確認。</p><div class="bt"><button class="pri" data-z="n">下一個情境</button><button data-z="s">再做一次</button></div>`; r.onclick = e => { const z = e.target.dataset?.z; if (!z) return; $('dlg').close(); start(z === 'n' ? (S.n + 1) % 3 : S.n); }; $('dlg').oncancel = e => e.preventDefault(); $('dlg').showModal(); r.scrollTop = 0; r.focus(); draw();
 }
-window.PT = { orb: [orb, orbT], car, head, colG, irG, cam, get pull() { return pull; }, clk: () => clock, talk, hear, goStep: toStep, lacks, get br() { return br; }, get S() { return S; }, ACT, set, frame, draw, prep, fire, usePre, start, setView, drive: (f, t, sec) => { mv.f = f; mv.t = t; for (let i = 0; i < sec * 30; i++) { clock += 1 / 30; drive(1 / 30); } mv.f = mv.t = 0; }, tick: s => { clock += s; }, breath: () => breath(clock), snap: () => { snap = 1; Object.assign(orb, orbT, { c: [...orbT.c] }); }, tab: t => { tab = t; draw(); }, tubeOf, irOf, poseOf, hit };
-const boot = d => { start(d?.S?.n ?? 0); if (d?.S) { S = { ...fresh(d.S.n), ...d.S }; tab = TABS[d.tab] ? d.tab : 'req'; vis = d.vis; log = d.log || []; $('cmd').value = d.d || ''; drawTop(); draw(); } requestAnimationFrame(loop); }; window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
+/* ---------- 操作教學（形式與 X 光室相同） ---------- */
+/* 角度示意：調整 al（旋轉）、be（前後傾）、col（準直儀）時，畫出 0° 虛線、目前方向的橘線，以及＋、−各往哪邊 */
+let angAt = 0, angK = 'al';
+const toScr = p => { const q = new T.Vector3(...p).project(cam), r = $('room'); return [(q.x + 1) / 2 * r.clientWidth, (1 - q.y) / 2 * r.clientHeight]; };
+function hud(s, tb) {
+  const l = tour && TOUR[tour.i], k = l && l.hud || angK, g = $('hud'), on = view !== 'beam' && !$('dlg').open && !S.latch && (l ? !!l.hud : Date.now() - angAt < 4000 && (tab === 'tube' || tab === 'exp'));
+  let h = ''; const px = p => toScr(p).map(v => v.toFixed(1));
+  if (on) {
+    const col = k === 'col', L = col ? 34 : innerWidth <= 860 ? 58 : 72, o3 = col ? V.add(tb.o, V.mul(tb.d, 32)) : tb.o, dir = a => { const t = tubeOf({ ...s, [k]: a }); return col ? t.up : t.d; }, at = (a, l = L) => px(V.add(o3, V.mul(dir(a), l))), o = px(o3), M = k === 'be' ? 30 : 40;
+    const arc = (a, b, l) => { const n = Math.max(2, Math.ceil(Math.abs(b - a) / 3)); return Array.from({ length: n + 1 }, (_, i) => at(a + (b - a) * i / n, l).join()).join(' '); };
+    const way = a => { const sg = a > 0 ? '＋' : '−'; if (col) return sg; if (k === 'be') return (a > 0 ? '遠離' : '靠近') + (innerWidth <= 860 ? ' ' : '立柱 ') + sg; const x = dir(a)[0] - dir(0)[0]; return (Math.abs(x) > .3 ? x < 0 ? '往床頭 ' : '往床尾 ' : '') + sg; };
+    const lb = a => { const q = at(a, L + 9); return `<text x="${q[0]}" y="${q[1]}">${way(a)}</text>`; };
+    h = `<polyline class="rng" points="${arc(-M, M, L)}"/><line class="zero" x1="${o[0]}" y1="${o[1]}" x2="${at(0)[0]}" y2="${at(0)[1]}"/><line class="now" x1="${o[0]}" y1="${o[1]}" x2="${at(s[k])[0]}" y2="${at(s[k])[1]}"/><polyline class="now" points="${arc(0, s[k], L * .55)}"/>${lb(M)}${lb(-M)}`;
+  }
+  if (l && l.spot) { const q = px(l.spot(s, tb)); h += `<circle class="spot" cx="${q[0]}" cy="${q[1]}" r="${l.rad || 46}"/>`; }
+  g.style.display = h ? '' : 'none'; if (g.k !== h) { g.k = h; g.innerHTML = h; }
+}
+/* 每一課：t 標題、d 說明、el 要圈出來的地方、spot 畫面上的黃圈、room 是否在 3D 畫面操作、go 開始時的準備、ok 做到了沒有、yes 做到後的說明 */
+let tour = null;
+const seen = v => { try { if (v) localStorage.setItem('xray-portable-tour', '1'); else return !!localStorage.getItem('xray-portable-tour'); } catch { return false; } };
+const parked = t => { S.obs.forEach(o => { o.m = 1; }); Object.assign(S, { mx: -48, mz: 97, mr: 270, brake: 1, hob: 0 }, t && { latch: 0, th: 0, r: 75, y: 170, al: 0, be: 0, col: 0 }); }, row = k => () => $('s-' + k).closest('.sl');
+const TOUR = [
+  { t: '歡迎來到病房', d: '你要推移動式 X 光機到床邊，替不方便下床的病人照 X 光。第一次玩，先花兩三分鐘學操作。' },
+  { t: '先看檢查單', d: '這裡寫著要照什麼、病人在哪一床、姓名和生日，還有病人的狀況。', el: '#sheet' },
+  { t: '整趟有七步', d: '準備用品、推機器到床邊、確認病人身分、病人擺位與放片匣、拉 tube 微調對位、選劑量與曝光、收尾離開。做完一步，就按最下面的「下一步」。忘記什麼，可以點上面的步驟回去補做。', el: '#tabs' },
+  { t: '換角度看', d: '這排按鈕換的是你看的位置，機器和病人都不會動。推車時用「推車」或「俯視」，對位時用「側面」或「Tube 視角」。<b>按「俯視」試試看。</b>', el: '#views', room: 1, go: () => setView('all'), ok: () => view === 'top', yes: '這是從天花板往下看，推車時最容易看出離病床多遠。' },
+  { t: '轉動和放大畫面', d: '<b>在空白的地方按住拖動，畫面會跟著轉。</b>電腦用滑鼠滾輪放大縮小，手機用兩隻手指。', room: 1, go: () => { setView('all'); tour.o = [orbT.th, orbT.ph, orbT.r]; }, ok: () => tour.o.some((v, i) => Math.abs(v - [orbT.th, orbT.ph, orbT.r][i]) > (i === 2 ? 15 : .08)), yes: '轉亂了沒關係，按「全景」就會回到原位。' },
+  { t: '推動機器', d: '後輪只能前後滾，所以機器不能橫著走，要像開車一樣轉彎。<b>按住黃圈裡的機器，往想去的方向拖。</b>', spot: s => [s.mx + 25 * fwd(s.mr)[0], 75, s.mz + 25 * fwd(s.mr)[2]], rad: 70, room: 1, go: () => { tab = 'car'; Object.assign(S, { mx: 196, mz: 112, mr: 180, brake: 0, latch: 1 }); setView('drive'); tour.o = [S.mx, S.mz, S.mr]; }, ok: () => Math.hypot(S.mx - tour.o[0], S.mz - tour.o[1]) > 12 || Math.abs(S.mr - tour.o[2]) > 12, yes: '右邊也有方向按鍵，按住就會慢慢動。停好以後，記得鎖剎車。', yesM: '下面也有方向按鍵，按住就會慢慢動。停好以後，記得鎖剎車。' },
+  { t: '跟病人和護理師說話', d: '他們會照你打的字回答和動作，意思對就可以，不用一字不差。<b>輸入「請告訴我你的姓名和生日」，再按「說」。</b>', el: '#tell', go: () => { tab = 'ask'; log = []; setView('pt'); }, ok: () => log.some(l => l[0]), yes: '病人回答了。要找護理師或訪客，就先叫對方，例如「護理師，請來幫忙一下」。' },
+  { t: '移動片匣', d: '片匣放到病人身下後，會看到橘色框。<b>按住橘色框拖動，調整片匣的位置。</b>', spot: s => irOf(s).c, room: 1, go: () => { tab = 'bed'; Object.assign(S, { mx: 196, mz: 112, mr: 180, latch: 1, th: 180, r: 55, y: 135, ir: 1, ix: 6, iy: 118, ia: 0, land: 0 }); setView('pt'); tour.o = [S.ix, S.iy]; }, ok: () => Math.abs(S.ix - tour.o[0]) + Math.abs(S.iy - tour.o[1]) >= 2, yes: '滑桿也能調，按＋和－可以一格一格動。' },
+  { t: '解開 arm', d: '推車時 arm 是卡住的，要先解開才拉得動 tube。拉之前一定要先鎖剎車，教學已經幫你停好、鎖好了。<b>按「解開 arm 卡榫」。</b>', el: '#a-un', go: () => { tab = 'tube'; parked(); Object.assign(S, { ir: 1, ix: 0, iy: 122, ia: 0, latch: 1, th: 180, r: 55, y: 135, al: 0, be: 0 }); setView('all'); }, ok: () => !S.latch, yes: 'Arm 可以拉動了。' },
+  { t: '拉動 tube', d: '<b>按住黃圈裡的 tube 拖動，它會前後左右移動。</b>Arm 會自己伸縮，立柱也會跟著轉。', spot: () => { const q = new T.Box3().setFromObject(head).getCenter(new T.Vector3()); return [q.x, q.y, q.z]; }, room: 1, go: () => { tab = 'tube'; parked(1); setView('all'); Object.assign(orbT, { r: 480, c: [-60, innerWidth <= 860 ? 125 : 90, 30] }); tour.o = [S.th, S.r]; }, ok: () => Math.abs(S.th - tour.o[0]) + Math.abs(S.r - tour.o[1]) > 5, yes: 'Tube 要移到片匣正上方。紅線是中心線，代表 X 光打到哪裡。' },
+  { t: '升高和降低 tube', d: '<b>按住黃圈裡的立柱，往上或往下拖。</b>Tube 越高，離片匣的距離（SID）越長。', spot: s => { const c = colOf(s); return [c[0], s.y - 25, c[2]]; }, room: 1, go: () => { tab = 'tube'; parked(1); setView('side'); orbT.c = [-60, 110, 0]; tour.o = S.y; }, ok: () => Math.abs(S.y - tour.o) >= 4, yes: '畫面右上角會顯示目前的 SID。' },
+  { t: 'Tube 旋轉', d: 'Tube 繞著 arm 轉，讓 X 光往床頭或床尾斜。床頭抬高時，就要用它對正片匣。<b>把「Tube 旋轉」拉動 15° 左右。</b>', hud: 'al', el: row('al'), go: () => { tab = 'tube'; parked(1); setView('side'); orbT.c = [-60, 120, 0]; }, ok: () => Math.abs(S.al) >= 10, yes: '虛線是 0°，橘線是現在的方向。角度一變，打到的位置也會跑，要再移動 tube 對回來。' },
+  { t: 'Tube 前後傾', d: '這個角度讓 X 光往遠離或靠近立柱的方向斜，也就是病人的左右方向。<b>把「Tube 前後傾」拉動 15° 左右。</b>', hud: 'be', el: row('be'), go: () => { tab = 'tube'; parked(1); setView('all'); Object.assign(orbT, { th: 80 * D, ph: 1.35, r: 420, c: [-60, 115, 20] }); }, ok: () => Math.abs(S.be) >= 10, yes: '一般的 Chest AP 和 KUB 不需要左右傾斜，記得回到 0°。' },
+  { t: '準直儀旋轉', d: '這個不會改變 X 光的方向，只會把光照野轉個角度，用來和片匣對齊。<b>把「準直儀旋轉」拉動 15° 左右。</b>', hud: 'col', el: row('col'), go: () => { tab = 'tube'; parked(1); Object.assign(S, { light: 1, w: 30, h: 36, y: 185 }); setView('all'); Object.assign(orbT, { th: .35, ph: .75, r: 420, c: [-60, 90, 10] }); }, ok: () => Math.abs(S.col) >= 10, yes: '看床上的光照野，它跟著轉了。用「Tube 視角」最容易看出有沒有對齊。' },
+  { t: '可以開始了', d: '先選一位病人練習。忘記怎麼操作，隨時按畫面上方的「操作教學」再看一次。', el: '#tourbt', room: 1, go: () => setView('all') }
+];
+function startTour(first) {
+  if (tour || busy || spin) return; const keep = first ? null : { S, log, tab, vis: { ...vis }, view, br, ready };
+  start(1); S.item = 0; tour = { i: 0, keep, done: 0 }; document.body.classList.add('touring'); lesson(0);
+}
+function endTour(back) {
+  const k = tour.keep; tour = null; seen(1); drop(); document.body.classList.remove('touring'); document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl')); $('coach').hidden = true; $('say').textContent = ''; angAt = 0;
+  if (k && back) { ({ S, log, tab, br, ready } = k); vis = k.vis; snap = 1; setView(k.view); draw(); } else start(0);
+}
+function lesson(i) { drop(); tour.i = i; tour.done = 0; $('say').textContent = ''; const l = TOUR[i]; snap = 1; l.go?.(); drawTop(); draw(); $('body').scrollTop = 0; coach(); $('coach').focus({ preventScroll: true }); }
+function coach() {
+  const l = TOUR[tour.i], n = TOUR.length - 1, last = tour.i === n, el = typeof l.el === 'function' ? l.el() : l.el && document.querySelector(l.el), c = $('coach'), phone = innerWidth <= 860, go = !l.ok || tour.done;
+  document.querySelectorAll('.hl').forEach(e => e !== el && e.classList.remove('hl')); if (el && !el.classList.contains('hl')) { el.classList.add('hl'); el.scrollIntoView({ block: 'nearest' }); }
+  c.hidden = false; c.className = l.room ? 'low' : l.hud ? 'mid' : '';
+  c.innerHTML = `${tour.i ? `<small>${tour.i}／${n}</small>` : ''}<h2>${l.t}</h2><p>${tour.done ? `<b class="yes">做到了！</b>${phone && l.yesM || l.yes}` : l.d}</p><div class="bt">${tour.i === 0 ? '<button data-tnext="1" class="pri">開始教學</button><button data-tend="1">直接練習</button>' : last ? '<button data-tend="1" class="pri">開始練習</button>' + (tour.keep ? '<button data-tend="2">回到剛才的進度</button>' : '') : `<button data-tnext="1" class="${go ? 'pri' : ''}">${go ? '繼續' : '跳過這項'}</button>${tour.i > 1 ? '<button data-tprev="1">上一項</button>' : ''}<button data-tend="2">結束教學</button>`}</div>`;
+}
+setInterval(() => { if (!tour) return; const l = TOUR[tour.i]; if (l.ok && !tour.done && !pull && l.ok()) { tour.done = 1; coach(); } }, 150);
+$('coach').addEventListener('click', e => { const d = e.target.closest('button')?.dataset; if (!d || !tour) return; e.stopPropagation(); if (d.tnext) lesson(tour.i + 1); else if (d.tprev) lesson(tour.i - 1); else endTour(d.tend === '2' || tour.i === 0); });
+window.PT = { startTour, endTour, TOUR, toScr, get tour() { return tour; }, get view() { return view; }, get orbT() { return orbT; }, orb: [orb, orbT], car, head, colG, irG, cam, get pull() { return pull; }, clk: () => clock, talk, hear, goStep: toStep, lacks, get br() { return br; }, get S() { return S; }, ACT, set, frame, draw, prep, fire, usePre, start, setView, drive: (f, t, sec) => { mv.f = f; mv.t = t; for (let i = 0; i < sec * 30; i++) { clock += 1 / 30; drive(1 / 30); } mv.f = mv.t = 0; }, tick: s => { clock += s; }, breath: () => breath(clock), snap: () => { snap = 1; Object.assign(orb, orbT, { c: [...orbT.c] }); }, tab: t => { tab = t; draw(); }, tubeOf, irOf, poseOf, hit };
+const boot = d => { start(d?.S?.n ?? 0); if (d?.S) { S = { ...fresh(d.S.n), ...d.S }; tab = TABS[d.tab] ? d.tab : 'req'; vis = d.vis; log = d.log || []; $('cmd').value = d.d || ''; drawTop(); draw(); } requestAnimationFrame(loop); if (!d?.S && !seen()) startTour(1); }; window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
 }
