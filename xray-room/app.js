@@ -491,7 +491,7 @@ function hear(raw) {
   return out.length ? out.join('') : '不好意思，我聽不太懂，可以再說清楚一點嗎？';
 }
 /* 流程分六步，順序依科內實務；畫面只說現在在哪一步，該說什麼由學生自己想 */
-const STEPS = [, ['確認病人身分', '病人剛走進 X 光室。在下面打字問病人，確認是本人，要照的部位也和檢查單一樣。'], ['調整設備', '病人先在旁邊等。在畫面上直接拖動機器，或用下面的滑桿，把管球左右對到立架中央，並拉遠留空間讓病人站。高度和 SID 等病人站好再微調。'], ['病人擺位', '在下面打字告訴病人要到哪裡、怎麼擺姿勢，病人會照你說的做。'], ['微調對位', ''], ['選劑量與曝光', '你已回到操作室，門已關上。先選劑量，再用對講機跟病人說話，最後按曝光。'], ['檢查影像', '看片並完成 QC，再上傳 PACS。']];
+const STEPS = [, ['確認病人身分', ''], ['調整設備', '病人先在旁邊等。在畫面上直接拖動機器，或用下面的滑桿，把管球左右對到立架中央，並拉遠留空間讓病人站。高度和 SID 等病人站好再微調。'], ['病人擺位', '在下面打字告訴病人要到哪裡、怎麼擺姿勢，病人會照你說的做。'], ['微調對位', ''], ['選劑量與曝光', '你已回到操作室，門已關上。先選劑量，再用對講機跟病人說話，最後按曝光。'], ['檢查影像', '看片並完成 QC，再上傳 PACS。']];
 const talk4 = () => S.step === 4 && C().id === 'chest';   // Chest 在微調時還要請病人抬下巴
 /* 微調時病人擋住片匣，看不到管球中心有沒有跑掉，所以鎖住管球的左右；高度、SID 和床的長軸方向仍可調。
    片匣放在床面上的四肢檢查看得到片匣的十字，不鎖 */
@@ -637,7 +637,7 @@ function draw() {
   { const b = document.body.classList; b.toggle('exam', !!X); b.toggle('s2', S.step > 1); b.toggle('talks', !TABS[S.step]); b.toggle('talked', !TABS[S.step] && !!log.length && !(S.step > 3 && !at())); }
   drawMode(); drawStuck(); { const ok = S.step === 1 && !lacks(1).length, n = $('next'); n.hidden = S.step > 4; n.className = ok ? 'ok' : ''; const nod = S.step === 1 && S.nod && !X; n.textContent = nod ? '要請病人自己說出姓名和生日，再和檢查單對照。' : ok ? `確認完成，請按下面的「下一步：${STEPS[2][0]}」` : S.step < 5 ? `做好後，按下面的「下一步：${STEPS[S.step + 1][0]}」` : ''; $('fire').classList.toggle('go', ok); } $('show').hidden = !!X && S.step < 4; const tb = TABS[S.step]; if (tb && !tb[tab]) tab = Object.keys(tb)[0]; layout();
   $('tabs').innerHTML = tb ? Object.entries(tb).map(([k, v]) => `<button data-t="${k}" aria-pressed="${k === tab}">${v}</button>`).join('') : ''; for (const k of ['fine', 'tube', 'eq', 'exp']) $('t-' + k).hidden = !tb || k !== tab;
-  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = S.step === 2 && C().st === 'table' ? `病人先在旁邊等。在畫面上直接拖動機器，或用下面的滑桿，把管球和片匣的中心對好${lies(C()) ? '，管球拉高，留空間讓病人躺上去' : ''}。` : STEPS[S.step][1] || fineTxt(); drawPt();
+  $('tabs').hidden = !tb; $('ask').hidden = !!tb && !talk4(); $('t-pt').hidden = !!tb; $('t-con').hidden = S.step !== 5; $('where').textContent = S.step === 2 && C().st === 'table' ? `病人先在旁邊等。在畫面上直接拖動機器，或用下面的滑桿，把管球和片匣的中心對好${lies(C()) ? '，管球拉高，留空間讓病人躺上去' : ''}。` : S.step === 4 ? fineTxt() : STEPS[S.step][1]; drawPt();
   $('steps').innerHTML = STEPS.slice(1).map((x, i) => `<button data-st="${i + 1}" id="st-${i + 1}" ${S.step === i + 1 ? 'aria-current="step"' : ''} class="${i + 1 < S.step ? 'past' : ''}"><i>${i + 1}</i><span>${x[0]}</span></button>`).join('');
   document.querySelectorAll('[data-a]').forEach(b => { const f = ACT[b.dataset.a][2]; if (f) b.setAttribute('aria-pressed', !!f()); });
   document.querySelectorAll('[data-pre]').forEach(b => b.setAttribute('aria-pressed', S.pre === b.dataset.pre)); $('prenote').textContent = S.pre ? `${PRE[S.pre][0]}：${S.kvp} kVp、${MAS[S.mi]} mAs` : '依照射部位選一個，再下呼吸指令。';
